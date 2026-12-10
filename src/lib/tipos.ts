@@ -89,3 +89,21 @@ export type NovaSolicitacao = Pick<
 >;
 export type NovoIncidente = Omit<Incidente, "id" | "situacao" | "comunicado_anpd" | "comunicado_titulares">;
 export type NovaAcao = Omit<Acao, "id" | "situacao" | "criado_em">;
+
+export interface Avaliacao {
+  id: string;
+  cliente_id: string;
+  modelo: string;
+  titulo: string;
+  respondente_nome: string | null;
+  respondente_email: string | null;
+  token: string;
+  situacao: "aberta" | "respondida";
+  respostas: Record<string, { valor: "sim" | "parcial" | "nao" | "na"; obs?: string }>;
+  nota: number | null;
+  plano_gerado: boolean;
+  criado_em: string;
+  respondida_em: string | null;
+}
+
+export type NovaAvaliacao = Pick<Avaliacao, "cliente_id" | "modelo" | "titulo" | "respondente_nome" | "respondente_email">;

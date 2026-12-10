@@ -11,6 +11,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Painel** | Prazos dos próximos 14 dias de todos os clientes (titulares, ANPD e ações), indicadores e andamento do plano de cada cliente. |
 | **Clientes** | Cadastro das empresas atendidas, com encarregado (DPO) e endereço do portal do titular. |
 | **Visão geral do cliente** | Indicadores e *pontos de atenção* gerados automaticamente a partir do inventário: falta de DPO, retenção não definida, dado sensível com base legal fora do art. 11 etc. |
+| **Diagnósticos** | Questionário de maturidade com 31 itens em 8 áreas, cada um com fundamento legal. O cliente pode responder por um link sem login. Gera índice de maturidade, gráfico por área, lista de lacunas, relatório para imprimir/PDF e cria o plano de ação com um clique. |
 | **Inventário de dados (ROPA)** | Processos por área, com finalidade, base legal (art. 7º), titulares, dados, compartilhamento, retenção e risco. Exporta CSV para Excel. |
 | **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
@@ -38,7 +39,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor**, cole o conteúdo de `supabase/migrations/0001_estrutura_inicial.sql` e execute.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`).
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
@@ -71,7 +72,7 @@ supabase/migrations/  estrutura do banco
 
 ## Próximos módulos sugeridos
 
-- Diagnóstico de maturidade (questionário com nota e plano gerado automaticamente)
+- Novos questionários no mesmo mecanismo (`src/lib/questionarios/modelos.ts`): fornecedores, setores, LIA, TIA, RIPD
 - RIPD / relatório de impacto
 - Gestão de fornecedores (operadores)
 - Políticas e documentos com versionamento

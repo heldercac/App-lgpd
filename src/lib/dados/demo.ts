@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Cliente, Incidente, Processo, Solicitacao } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Incidente, Processo, Solicitacao } from "../tipos";
 
 const dia = 86_400_000;
 const agora = () => Date.now();
@@ -14,6 +14,7 @@ export interface BaseDemo {
   solicitacoes: Solicitacao[];
   incidentes: Incidente[];
   acoes: Acao[];
+  avaliacoes: Avaliacao[];
   protocolo: number;
 }
 
@@ -196,7 +197,51 @@ function criarBase(): BaseDemo {
     a("a9", "c3", "Levantar processos das filiais", "Governança", "media", 12, "a_fazer", "Consultoria"),
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, protocolo: 45 };
+  // Diagnóstico já respondido pela Fundição, para a tela de resultado ter conteúdo
+  const r = (valor: "sim" | "parcial" | "nao" | "na", obs?: string) => ({ valor, obs });
+  const avaliacoes: Avaliacao[] = [
+    {
+      id: "d1",
+      cliente_id: "c1",
+      modelo: "diagnostico-situacional",
+      titulo: "Diagnóstico inicial",
+      respondente_nome: "Mariana Couto",
+      respondente_email: "privacidade@serraazul.example",
+      token: "demo-serra-azul-inicial",
+      situacao: "respondida",
+      respostas: {
+        "gov-1": r("sim"), "gov-2": r("nao"), "gov-3": r("nao"), "gov-4": r("parcial", "Só RH e TI têm responsável."),
+        "map-1": r("parcial", "Começamos pelo RH."), "map-2": r("nao"), "map-3": r("parcial"), "map-4": r("nao"),
+        "tit-1": r("nao"), "tit-2": r("nao"), "tit-3": r("nao"), "tit-4": r("nao"),
+        "ter-1": r("parcial"), "ter-2": r("nao"), "ter-3": r("nao"), "ter-4": r("sim", "ERP em nuvem nos EUA."),
+        "seg-1": r("sim"), "seg-2": r("parcial", "Só no e-mail da diretoria."), "seg-3": r("sim"), "seg-4": r("nao"), "seg-5": r("parcial"),
+        "inc-1": r("nao"), "inc-2": r("sim"), "inc-3": r("nao"),
+        "pes-1": r("nao"), "pes-2": r("sim"), "pes-3": r("parcial"),
+        "sen-1": r("parcial"), "sen-2": r("na"), "sen-3": r("nao"), "sen-4": r("nao"),
+      },
+      nota: null,
+      plano_gerado: false,
+      criado_em: haDias(60),
+      respondida_em: haDias(55),
+    },
+    {
+      id: "d2",
+      cliente_id: "c3",
+      modelo: "diagnostico-situacional",
+      titulo: "Diagnóstico inicial",
+      respondente_nome: "Patrícia Lemos",
+      respondente_email: "lgpd@rotasul.example",
+      token: "demo-rota-sul-inicial",
+      situacao: "aberta",
+      respostas: { "gov-1": r("sim"), "gov-2": r("sim"), "map-1": r("nao") },
+      nota: null,
+      plano_gerado: false,
+      criado_em: haDias(3),
+      respondida_em: null,
+    },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

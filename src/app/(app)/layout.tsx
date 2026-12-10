@@ -20,7 +20,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
         sair={MODO_DEMO ? undefined : sair}
         clientes={clientes.map((c) => ({ id: c.id, nome: c.nome_fantasia ?? c.razao_social, slug: c.slug }))}
       />
-      <main className="min-w-0 flex-1 px-10 pb-16 pt-8">
+      <main className="min-w-0 flex-1 px-10 pb-16 pt-8 print:p-0">
         <div className="mx-auto max-w-[1180px]">
           {MODO_DEMO && <AvisoDemo />}
           {children}

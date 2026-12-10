@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Building2,
+  ClipboardCheck,
   ExternalLink,
   FileStack,
   Inbox,
@@ -56,6 +57,7 @@ function Item({
 
 const SECOES = [
   { trecho: "", rotulo: "Visão geral", icone: LayoutList },
+  { trecho: "/diagnosticos", rotulo: "Diagnósticos", icone: ClipboardCheck },
   { trecho: "/inventario", rotulo: "Inventário de dados", icone: FileStack },
   { trecho: "/titulares", rotulo: "Solicitações de titulares", icone: Inbox },
   { trecho: "/incidentes", rotulo: "Incidentes", icone: AlertTriangle },
@@ -79,7 +81,7 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
   }
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col border-r border-linha bg-lateral">
+    <aside className="sticky top-0 print:hidden flex h-screen w-[248px] shrink-0 flex-col border-r border-linha bg-lateral">
       <div className="px-4 pb-3 pt-4">
         <div className="text-[13px] font-semibold leading-tight">{usuario.organizacao || "Consultoria"}</div>
         <div className="text-[12px] text-tinta-3">Gestão LGPD</div>

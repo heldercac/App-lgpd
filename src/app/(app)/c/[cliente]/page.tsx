@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/componentes/ui";
-import { listarAcoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
+import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
+import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { ROTULOS, diasAte } from "@/lib/lgpd";
 import type { Processo } from "@/lib/tipos";
 import { carregarCliente } from "./carregar";
@@ -25,12 +26,16 @@ function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
 
 export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) {
   const cliente = await carregarCliente(params);
-  const [processos, solicitacoes, incidentes, acoes] = await Promise.all([
+  const [processos, solicitacoes, incidentes, acoes, avaliacoes] = await Promise.all([
     listarProcessos(cliente.id),
     listarSolicitacoes(cliente.id),
     listarIncidentes(cliente.id),
     listarAcoes(cliente.id),
+    listarAvaliacoes(cliente.id),
   ]);
+  const ultimoDiagnostico = avaliacoes.find((a) => a.situacao === "respondida" && a.modelo === "diagnostico-situacional");
+  const modeloDiag = obterModelo("diagnostico-situacional")!;
+  const maturidade = ultimoDiagnostico ? calcularResultado(modeloDiag, ultimoDiagnostico.respostas).geral : null;
 
   const abertas = solicitacoes.filter((s) => s.situacao === "recebida" || s.situacao === "em_analise");
   const concluidas = acoes.filter((a) => a.situacao === "concluida").length;
@@ -54,6 +59,11 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
       />
 
       <div className="mb-9 flex flex-wrap gap-y-4">
+        <Indicador
+          valor={maturidade === null ? "—" : `${maturidade}%`}
+          rotulo={maturidade === null ? "sem diagnóstico" : "maturidade (último diagnóstico)"}
+          href={ultimoDiagnostico ? `${base}/diagnosticos/${ultimoDiagnostico.id}` : `${base}/diagnosticos`}
+        />
         <Indicador valor={processos.length} rotulo="processos mapeados" href={`${base}/inventario`} />
         <Indicador valor={processos.filter((p) => p.dados_sensiveis).length} rotulo="com dados sensíveis" />
         <Indicador valor={abertas.length} rotulo="solicitações abertas" href={`${base}/titulares`} tom={abertas.some((s) => diasAte(s.prazo_em) <= 3) ? "perigo" : undefined} />

@@ -114,7 +114,7 @@ export function Campo({
 
 export function AvisoDemo() {
   return (
-    <div className="mb-5 rounded-md border border-alerta/25 bg-alerta-fundo px-3 py-2 text-[13px] text-alerta">
+    <div className="mb-5 rounded-md border border-alerta/25 print:hidden bg-alerta-fundo px-3 py-2 text-[13px] text-alerta">
       Modo demonstração: os dados são fictícios e ficam só na memória do servidor. Configure o Supabase no arquivo{" "}
       <code className="font-mono text-[12px]">.env.local</code> para gravar de verdade.
     </div>

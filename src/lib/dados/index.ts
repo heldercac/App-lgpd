@@ -5,6 +5,8 @@ import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";
 import type {
   Acao,
+  Avaliacao,
+  NovaAvaliacao,
   Cliente,
   Incidente,
   NovaAcao,
@@ -241,6 +243,105 @@ export async function atualizarAcao(id: string, situacao: SituacaoAcao) {
   }
   const sb = await criarClienteSupabase();
   verificar(await sb.from("acoes").update({ situacao }).eq("id", id));
+}
+
+// -------------------------------------------------------------- avaliações
+
+type RespostasAvaliacao = Avaliacao["respostas"];
+
+export async function listarAvaliacoes(clienteId: string): Promise<Avaliacao[]> {
+  if (MODO_DEMO) return baseDemo().avaliacoes.filter((a) => a.cliente_id === clienteId).sort(porData<Avaliacao>("criado_em"));
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("avaliacoes").select("*").eq("cliente_id", clienteId).order("criado_em", { ascending: false }));
+}
+
+export async function obterAvaliacao(id: string): Promise<Avaliacao | null> {
+  if (MODO_DEMO) return baseDemo().avaliacoes.find((a) => a.id === id) ?? null;
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("avaliacoes").select("*").eq("id", id).maybeSingle());
+}
+
+export async function criarAvaliacao(dados: NovaAvaliacao): Promise<Avaliacao> {
+  if (MODO_DEMO) {
+    const avaliacao: Avaliacao = {
+      ...dados,
+      id: novoId(),
+      token: crypto.randomUUID().replace(/-/g, ""),
+      situacao: "aberta",
+      respostas: {},
+      nota: null,
+      plano_gerado: false,
+      criado_em: new Date().toISOString(),
+      respondida_em: null,
+    };
+    baseDemo().avaliacoes.push(avaliacao);
+    return avaliacao;
+  }
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("avaliacoes").insert(dados).select().single());
+}
+
+/** Gravação feita pelo consultor, dentro do sistema. */
+export async function salvarRespostas(id: string, respostas: RespostasAvaliacao, nota: number | null, enviar: boolean) {
+  const alteracao: Partial<Avaliacao> = { respostas, nota };
+  if (enviar) Object.assign(alteracao, { situacao: "respondida", respondida_em: new Date().toISOString() });
+  if (MODO_DEMO) {
+    const a = baseDemo().avaliacoes.find((x) => x.id === id);
+    if (a) Object.assign(a, alteracao);
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("avaliacoes").update(alteracao).eq("id", id));
+}
+
+export async function reabrirAvaliacao(id: string) {
+  if (MODO_DEMO) {
+    const a = baseDemo().avaliacoes.find((x) => x.id === id);
+    if (a) Object.assign(a, { situacao: "aberta", respondida_em: null });
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("avaliacoes").update({ situacao: "aberta", respondida_em: null }).eq("id", id));
+}
+
+/** Leitura pelo link público (sem login). */
+export async function avaliacaoPorToken(token: string) {
+  if (MODO_DEMO) {
+    const base = baseDemo();
+    const a = base.avaliacoes.find((x) => x.token === token);
+    if (!a) return null;
+    const c = base.clientes.find((x) => x.id === a.cliente_id);
+    return { modelo: a.modelo, titulo: a.titulo, cliente: c?.nome_fantasia ?? c?.razao_social ?? "", situacao: a.situacao, respostas: a.respostas, respondente_nome: a.respondente_nome };
+  }
+  const sb = await criarClienteSupabase();
+  const linhas = verificar(await sb.rpc("questionario_por_token", { p_token: token })) as
+    | { modelo: string; titulo: string; cliente: string; situacao: Avaliacao["situacao"]; respostas: RespostasAvaliacao; respondente_nome: string | null }[]
+    | null;
+  return linhas?.[0] ?? null;
+}
+
+export async function responderPorToken(token: string, respostas: RespostasAvaliacao, nota: number | null, enviar: boolean) {
+  if (MODO_DEMO) {
+    const a = baseDemo().avaliacoes.find((x) => x.token === token && x.situacao === "aberta");
+    if (!a) throw new Error("Questionário não encontrado ou já enviado");
+    return salvarRespostas(a.id, respostas, nota, enviar);
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.rpc("responder_questionario", { p_token: token, p_respostas: respostas, p_nota: nota, p_enviar: enviar }));
+}
+
+/** Cria as ações do plano a partir das lacunas e marca a avaliação. */
+export async function gerarPlanoDaAvaliacao(avaliacaoId: string, acoes: NovaAcao[]) {
+  if (MODO_DEMO) {
+    const base = baseDemo();
+    for (const a of acoes) base.acoes.push({ ...a, id: novoId(), situacao: "a_fazer", criado_em: new Date().toISOString() });
+    const av = base.avaliacoes.find((x) => x.id === avaliacaoId);
+    if (av) av.plano_gerado = true;
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  if (acoes.length) verificar(await sb.from("acoes").insert(acoes));
+  verificar(await sb.from("avaliacoes").update({ plano_gerado: true }).eq("id", avaliacaoId));
 }
 
 // ------------------------------------------------------------------ sessão
