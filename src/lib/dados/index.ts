@@ -1,0 +1,270 @@
+import "server-only";
+// Ponto único de acesso aos dados. As telas só chamam estas funções:
+// com Supabase configurado, lê e grava no banco; sem ele, usa a base de demonstração.
+import { MODO_DEMO } from "../supabase/config";
+import { criarClienteSupabase } from "../supabase/servidor";
+import type {
+  Acao,
+  Cliente,
+  Incidente,
+  NovaAcao,
+  NovaSolicitacao,
+  NovoCliente,
+  NovoIncidente,
+  NovoProcesso,
+  Processo,
+  SituacaoAcao,
+  SituacaoIncidente,
+  SituacaoSolicitacao,
+  Solicitacao,
+} from "../tipos";
+import { baseDemo } from "./demo";
+
+const novoId = () => crypto.randomUUID();
+
+function verificar<T>(resultado: { data: T | null; error: { message: string } | null }): T {
+  if (resultado.error) throw new Error(resultado.error.message);
+  return resultado.data as T;
+}
+
+const porData = <T,>(campo: keyof T, desc = true) => (a: T, b: T) => {
+  const x = String(a[campo] ?? "");
+  const y = String(b[campo] ?? "");
+  return desc ? y.localeCompare(x) : x.localeCompare(y);
+};
+
+// ---------------------------------------------------------------- clientes
+
+export async function listarClientes(): Promise<Cliente[]> {
+  if (MODO_DEMO) return [...baseDemo().clientes].sort((a, b) => a.razao_social.localeCompare(b.razao_social));
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("clientes").select("*").order("razao_social"));
+}
+
+export async function obterCliente(id: string): Promise<Cliente | null> {
+  if (MODO_DEMO) return baseDemo().clientes.find((c) => c.id === id) ?? null;
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("clientes").select("*").eq("id", id).maybeSingle());
+}
+
+export async function criarCliente(dados: NovoCliente): Promise<Cliente> {
+  if (MODO_DEMO) {
+    const base = baseDemo();
+    if (base.clientes.some((c) => c.slug === dados.slug)) dados.slug = `${dados.slug}-${base.clientes.length + 1}`;
+    const cliente: Cliente = { ...dados, id: novoId(), criado_em: new Date().toISOString() };
+    base.clientes.push(cliente);
+    return cliente;
+  }
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("clientes").insert(dados).select().single());
+}
+
+// --------------------------------------------------------------- processos
+
+export async function listarProcessos(clienteId: string): Promise<Processo[]> {
+  if (MODO_DEMO) return baseDemo().processos.filter((p) => p.cliente_id === clienteId).sort((a, b) => a.area.localeCompare(b.area) || a.nome.localeCompare(b.nome));
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("processos").select("*").eq("cliente_id", clienteId).order("area").order("nome"));
+}
+
+export async function obterProcesso(id: string): Promise<Processo | null> {
+  if (MODO_DEMO) return baseDemo().processos.find((p) => p.id === id) ?? null;
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("processos").select("*").eq("id", id).maybeSingle());
+}
+
+export async function salvarProcesso(dados: NovoProcesso, id?: string): Promise<void> {
+  const atualizado_em = new Date().toISOString();
+  if (MODO_DEMO) {
+    const base = baseDemo();
+    if (id) {
+      const i = base.processos.findIndex((p) => p.id === id);
+      if (i >= 0) base.processos[i] = { ...base.processos[i], ...dados, atualizado_em };
+    } else {
+      base.processos.push({ ...dados, id: novoId(), atualizado_em });
+    }
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  if (id) verificar(await sb.from("processos").update({ ...dados, atualizado_em }).eq("id", id));
+  else verificar(await sb.from("processos").insert(dados));
+}
+
+// ------------------------------------------------------------ solicitações
+
+export async function listarSolicitacoes(clienteId?: string): Promise<Solicitacao[]> {
+  if (MODO_DEMO) {
+    return baseDemo()
+      .solicitacoes.filter((s) => !clienteId || s.cliente_id === clienteId)
+      .sort(porData<Solicitacao>("recebida_em"));
+  }
+  const sb = await criarClienteSupabase();
+  let q = sb.from("solicitacoes").select("*").order("recebida_em", { ascending: false });
+  if (clienteId) q = q.eq("cliente_id", clienteId);
+  return verificar(await q);
+}
+
+export async function obterSolicitacao(id: string): Promise<Solicitacao | null> {
+  if (MODO_DEMO) return baseDemo().solicitacoes.find((s) => s.id === id) ?? null;
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("solicitacoes").select("*").eq("id", id).maybeSingle());
+}
+
+export async function criarSolicitacao(dados: NovaSolicitacao): Promise<string> {
+  if (MODO_DEMO) {
+    const base = baseDemo();
+    const agora = new Date();
+    const protocolo = `${agora.getFullYear()}-${String(base.protocolo++).padStart(5, "0")}`;
+    base.solicitacoes.push({
+      ...dados,
+      id: novoId(),
+      protocolo,
+      situacao: "recebida",
+      recebida_em: agora.toISOString(),
+      prazo_em: new Date(agora.getTime() + 15 * 86_400_000).toISOString(),
+      respondida_em: null,
+      resposta: null,
+    });
+    return protocolo;
+  }
+  const sb = await criarClienteSupabase();
+  const criada = verificar(await sb.from("solicitacoes").insert(dados).select("protocolo").single());
+  return (criada as unknown as { protocolo: string }).protocolo;
+}
+
+export async function atualizarSolicitacao(id: string, situacao: SituacaoSolicitacao, resposta: string | null) {
+  const encerrada = situacao === "respondida" || situacao === "indeferida";
+  const alteracao = {
+    situacao,
+    resposta,
+    respondida_em: encerrada ? new Date().toISOString() : null,
+  };
+  if (MODO_DEMO) {
+    const s = baseDemo().solicitacoes.find((x) => x.id === id);
+    if (s) Object.assign(s, alteracao);
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("solicitacoes").update(alteracao).eq("id", id));
+}
+
+// -------------------------------------------------- portal público do titular
+
+export async function clienteDoPortal(slug: string) {
+  if (MODO_DEMO) {
+    const c = baseDemo().clientes.find((x) => x.slug === slug && x.situacao !== "pausado");
+    return c ? { nome: c.nome_fantasia ?? c.razao_social, encarregado_nome: c.encarregado_nome, encarregado_email: c.encarregado_email } : null;
+  }
+  const sb = await criarClienteSupabase();
+  const linhas = verificar(await sb.rpc("portal_cliente", { p_slug: slug })) as
+    | { nome: string; encarregado_nome: string | null; encarregado_email: string | null }[]
+    | null;
+  return linhas?.[0] ?? null;
+}
+
+export async function registrarPeloPortal(slug: string, nome: string, email: string, tipo: string, descricao: string) {
+  if (MODO_DEMO) {
+    const c = baseDemo().clientes.find((x) => x.slug === slug);
+    if (!c) throw new Error("Portal não encontrado");
+    return criarSolicitacao({ cliente_id: c.id, titular_nome: nome, titular_email: email, tipo, descricao, canal: "portal" });
+  }
+  const sb = await criarClienteSupabase();
+  return verificar(
+    await sb.rpc("registrar_solicitacao", { p_slug: slug, p_nome: nome, p_email: email, p_tipo: tipo, p_descricao: descricao }),
+  ) as string;
+}
+
+// -------------------------------------------------------------- incidentes
+
+export async function listarIncidentes(clienteId?: string): Promise<Incidente[]> {
+  if (MODO_DEMO) {
+    return baseDemo()
+      .incidentes.filter((i) => !clienteId || i.cliente_id === clienteId)
+      .sort(porData<Incidente>("detectado_em"));
+  }
+  const sb = await criarClienteSupabase();
+  let q = sb.from("incidentes").select("*").order("detectado_em", { ascending: false });
+  if (clienteId) q = q.eq("cliente_id", clienteId);
+  return verificar(await q);
+}
+
+export async function criarIncidente(dados: NovoIncidente) {
+  if (MODO_DEMO) {
+    baseDemo().incidentes.push({ ...dados, id: novoId(), situacao: "aberto", comunicado_anpd: false, comunicado_titulares: false });
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("incidentes").insert(dados));
+}
+
+export async function atualizarIncidente(
+  id: string,
+  alteracao: { situacao: SituacaoIncidente; comunicado_anpd: boolean; comunicado_titulares: boolean },
+) {
+  if (MODO_DEMO) {
+    const i = baseDemo().incidentes.find((x) => x.id === id);
+    if (i) Object.assign(i, alteracao);
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("incidentes").update(alteracao).eq("id", id));
+}
+
+// ------------------------------------------------------------------- ações
+
+export async function listarAcoes(clienteId?: string): Promise<Acao[]> {
+  if (MODO_DEMO) {
+    return baseDemo()
+      .acoes.filter((a) => !clienteId || a.cliente_id === clienteId)
+      .sort(porData<Acao>("prazo", false));
+  }
+  const sb = await criarClienteSupabase();
+  let q = sb.from("acoes").select("*").order("prazo", { ascending: true, nullsFirst: false });
+  if (clienteId) q = q.eq("cliente_id", clienteId);
+  return verificar(await q);
+}
+
+export async function criarAcao(dados: NovaAcao) {
+  if (MODO_DEMO) {
+    baseDemo().acoes.push({ ...dados, id: novoId(), situacao: "a_fazer", criado_em: new Date().toISOString() });
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("acoes").insert(dados));
+}
+
+export async function atualizarAcao(id: string, situacao: SituacaoAcao) {
+  if (MODO_DEMO) {
+    const a = baseDemo().acoes.find((x) => x.id === id);
+    if (a) a.situacao = situacao;
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("acoes").update({ situacao }).eq("id", id));
+}
+
+// ------------------------------------------------------------------ sessão
+
+export interface Usuario {
+  nome: string;
+  email: string;
+  organizacao: string;
+}
+
+export async function usuarioAtual(): Promise<Usuario | null> {
+  if (MODO_DEMO) return { nome: "Consultor (demonstração)", email: "demo@consultoria.example", organizacao: "Sua Consultoria" };
+  const sb = await criarClienteSupabase();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) return null;
+  const { data: perfil } = await sb
+    .from("perfis")
+    .select("nome, organizacoes(nome)")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  const org = (perfil as { nome: string; organizacoes: { nome: string } | null } | null) ?? null;
+  return {
+    nome: org?.nome ?? data.user.email ?? "",
+    email: data.user.email ?? "",
+    organizacao: org?.organizacoes?.nome ?? "",
+  };
+}

@@ -1,0 +1,80 @@
+# Gestão LGPD
+
+Sistema para consultorias implantarem e acompanharem a LGPD nos seus clientes.
+Cada consultoria tem a sua conta e enxerga só os próprios clientes. Cada cliente tem
+inventário de dados, solicitações de titulares, incidentes e plano de ação próprios.
+
+## O que já funciona
+
+| Módulo | O que faz |
+|---|---|
+| **Painel** | Prazos dos próximos 14 dias de todos os clientes (titulares, ANPD e ações), indicadores e andamento do plano de cada cliente. |
+| **Clientes** | Cadastro das empresas atendidas, com encarregado (DPO) e endereço do portal do titular. |
+| **Visão geral do cliente** | Indicadores e *pontos de atenção* gerados automaticamente a partir do inventário: falta de DPO, retenção não definida, dado sensível com base legal fora do art. 11 etc. |
+| **Inventário de dados (ROPA)** | Processos por área, com finalidade, base legal (art. 7º), titulares, dados, compartilhamento, retenção e risco. Exporta CSV para Excel. |
+| **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
+| **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
+| **Incidentes** | Registro com gravidade e prazo de 3 dias úteis para comunicar a ANPD (Res. CD/ANPD nº 15/2024). |
+| **Plano de ação** | Ações com responsável, prazo e prioridade. A situação muda direto na lista. |
+
+## Tecnologia
+
+- **Next.js 16** (React + TypeScript): telas e servidor no mesmo projeto.
+- **Supabase** (PostgreSQL): banco, login e isolamento dos dados por consultoria com Row Level Security.
+- **Tailwind CSS**, com paleta e tipografia próprias (IBM Plex) definidas em `src/app/globals.css`.
+
+## Rodar na sua máquina
+
+Requisito: Node.js 20 ou mais recente.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra http://localhost:3000. Sem configurar nada, o sistema abre em **modo demonstração**,
+com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se perde ao reiniciar.
+
+## Ligar ao banco de dados (Supabase)
+
+1. Crie uma conta e um projeto gratuito em https://supabase.com.
+2. No projeto, abra **SQL Editor**, cole o conteúdo de `supabase/migrations/0001_estrutura_inicial.sql` e execute.
+3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
+4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
+5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
+
+Dica: em **Authentication → Providers → Email**, desative *Confirm email* durante os testes para entrar sem confirmar o e-mail.
+
+## Publicar
+
+O caminho mais simples é a [Vercel](https://vercel.com): importe este repositório e cadastre as
+mesmas duas variáveis de ambiente. Cada `git push` gera uma nova versão.
+
+## Organização do código
+
+```
+src/
+  app/
+    (app)/            telas internas (exigem login)
+      page.tsx        painel da consultoria
+      clientes/       lista e cadastro de clientes
+      c/[cliente]/    tudo de um cliente: inventário, titulares, incidentes, plano
+      acoes.ts        gravações (Server Actions)
+    portal/[slug]/    portal público do titular
+    login/            entrar e criar conta
+  componentes/        peças de interface reutilizadas
+  lib/
+    dados/            acesso aos dados (Supabase ou demonstração)
+    lgpd.ts           bases legais, direitos do titular, cálculo de prazos
+supabase/migrations/  estrutura do banco
+```
+
+## Próximos módulos sugeridos
+
+- Diagnóstico de maturidade (questionário com nota e plano gerado automaticamente)
+- RIPD / relatório de impacto
+- Gestão de fornecedores (operadores)
+- Políticas e documentos com versionamento
+- Banner de cookies e registro de consentimentos
+- Treinamentos com certificado
+- Assistente com IA para sugerir base legal e redigir rascunhos de RIPD

@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+  Identidade visual
+  Papel quente, tinta quase preta e um único verde institucional.
+  Vermelho, âmbar e verde claro aparecem só para indicar prazo, risco e situação.
+*/
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-papel: #f7f6f2;
+  --color-lateral: #efede7;
+  --color-superficie: #ffffff;
+  --color-linha: #e2dfd7;
+  --color-linha-forte: #cfcbc1;
+
+  --color-tinta: #1d1c1a;
+  --color-tinta-2: #57544e;
+  --color-tinta-3: #8a867d;
+
+  --color-marca: #1f4d45;
+  --color-marca-escura: #163a34;
+  --color-marca-clara: #e3ede9;
+
+  --color-perigo: #a3322c;
+  --color-perigo-fundo: #f7e5e2;
+  --color-alerta: #9a5a12;
+  --color-alerta-fundo: #f8eedd;
+  --color-ok: #3c6a3a;
+  --color-ok-fundo: #e7efe2;
+  --color-info: #35577f;
+  --color-info-fundo: #e5ebf3;
+
+  --radius-campo: 5px;
+}
+
+html {
+  font-size: 14px;
+}
+
+body {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-marca-clara);
+}
+
+@layer components {
+  /* ---------- títulos ---------- */
+  .titulo-pagina {
+    @apply text-[22px] font-semibold tracking-[-0.01em] text-tinta;
+  }
+  .rotulo {
+    @apply text-[11px] font-medium uppercase tracking-[0.06em] text-tinta-3;
+  }
+
+  /* ---------- botões ---------- */
+  .botao {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-campo border border-marca bg-marca px-3 text-[13px] font-medium text-white transition-colors hover:bg-marca-escura disabled:opacity-60;
+  }
+  .botao-secundario {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-campo border border-linha-forte bg-superficie px-3 text-[13px] font-medium text-tinta transition-colors hover:border-tinta-3;
+  }
+  .link {
+    @apply text-marca underline decoration-marca/30 underline-offset-2 hover:decoration-marca;
+  }
+
+  /* ---------- formulários ---------- */
+  .campo {
+    @apply block w-full rounded-campo border border-linha-forte bg-superficie px-2.5 py-1.5 text-[14px] text-tinta outline-none transition-colors placeholder:text-tinta-3 focus:border-marca focus:ring-2 focus:ring-marca/15;
+  }
+  select.campo {
+    @apply pr-8;
+  }
+  .legenda {
+    @apply mb-1 block text-[13px] font-medium text-tinta-2;
+  }
+  .ajuda {
+    @apply mt-1 block text-[12px] text-tinta-3;
+  }
+
+  /* ---------- tabelas ---------- */
+  .tabela {
+    @apply w-full border-collapse text-left text-[13.5px];
+  }
+  .tabela th {
+    @apply border-b border-linha-forte px-3 py-2 text-[11px] font-medium uppercase tracking-[0.05em] text-tinta-3;
+  }
+  .tabela td {
+    @apply border-b border-linha px-3 py-2.5 align-top;
+  }
+  .tabela tbody tr:hover td {
+    @apply bg-papel;
+  }
+  .tabela tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* ---------- blocos ---------- */
+  .painel {
+    @apply rounded-md border border-linha bg-superficie;
+  }
+}

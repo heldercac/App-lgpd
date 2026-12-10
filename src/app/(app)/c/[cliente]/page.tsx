@@ -1,0 +1,133 @@
+import Link from "next/link";
+import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/componentes/ui";
+import { listarAcoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
+import { ROTULOS, diasAte } from "@/lib/lgpd";
+import type { Processo } from "@/lib/tipos";
+import { carregarCliente } from "./carregar";
+
+// Bases legais aceitas para dados sensíveis (art. 11). Consentimento entra como "específico e destacado".
+const BASES_ART_11 = ["consentimento", "obrigacao_legal", "politicas_publicas", "pesquisa", "exercicio_direitos", "protecao_vida", "tutela_saude"];
+
+function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
+  const pontos: { texto: string; href?: string }[] = [];
+  if (!temEncarregado) pontos.push({ texto: "Encarregado (DPO) não nomeado. A identidade e o contato devem ser públicos (art. 41)." });
+  if (processos.length === 0) pontos.push({ texto: "Inventário vazio. Comece pelo RH, que concentra a maior parte dos dados pessoais.", href: "inventario/novo" });
+  for (const p of processos) {
+    if (!p.retencao || /não definido/i.test(p.retencao))
+      pontos.push({ texto: `“${p.nome}” sem prazo de retenção definido.`, href: `inventario/${p.id}` });
+    if (p.dados_sensiveis && !BASES_ART_11.includes(p.base_legal))
+      pontos.push({ texto: `“${p.nome}” trata dados sensíveis com base legal que não está no art. 11.`, href: `inventario/${p.id}` });
+    if (p.transferencia_internacional && !p.compartilhamento)
+      pontos.push({ texto: `“${p.nome}” tem transferência internacional sem o destinatário informado.`, href: `inventario/${p.id}` });
+  }
+  return pontos;
+}
+
+export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) {
+  const cliente = await carregarCliente(params);
+  const [processos, solicitacoes, incidentes, acoes] = await Promise.all([
+    listarProcessos(cliente.id),
+    listarSolicitacoes(cliente.id),
+    listarIncidentes(cliente.id),
+    listarAcoes(cliente.id),
+  ]);
+
+  const abertas = solicitacoes.filter((s) => s.situacao === "recebida" || s.situacao === "em_analise");
+  const concluidas = acoes.filter((a) => a.situacao === "concluida").length;
+  const pct = acoes.length ? Math.round((concluidas / acoes.length) * 100) : 0;
+  const proximasAcoes = acoes.filter((a) => a.situacao !== "concluida").slice(0, 5);
+  const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome);
+  const base = `/c/${cliente.id}`;
+
+  return (
+    <>
+      <Cabecalho
+        titulo={cliente.nome}
+        descricao={
+          <>
+            {cliente.razao_social}
+            {cliente.cnpj && <span className="font-mono text-[12.5px]"> · {cliente.cnpj}</span>}
+            {cliente.setor && <> · {cliente.setor}</>}
+          </>
+        }
+        acoes={<Etiqueta tom="info">{ROTULOS.situacaoCliente[cliente.situacao]}</Etiqueta>}
+      />
+
+      <div className="mb-9 flex flex-wrap gap-y-4">
+        <Indicador valor={processos.length} rotulo="processos mapeados" href={`${base}/inventario`} />
+        <Indicador valor={processos.filter((p) => p.dados_sensiveis).length} rotulo="com dados sensíveis" />
+        <Indicador valor={abertas.length} rotulo="solicitações abertas" href={`${base}/titulares`} tom={abertas.some((s) => diasAte(s.prazo_em) <= 3) ? "perigo" : undefined} />
+        <Indicador valor={incidentes.filter((i) => i.situacao !== "encerrado").length} rotulo="incidentes abertos" href={`${base}/incidentes`} />
+        <Indicador valor={`${pct}%`} rotulo={`do plano concluído (${concluidas}/${acoes.length})`} href={`${base}/plano`} />
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Secao titulo="Pontos de atenção">
+          <div className="painel">
+            {pontos.length === 0 ? (
+              <Vazio>Nenhum ponto de atenção encontrado no inventário.</Vazio>
+            ) : (
+              <ul className="divide-y divide-linha">
+                {pontos.map((p, i) => (
+                  <li key={i} className="flex gap-3 px-4 py-2.5 text-[13.5px]">
+                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-alerta" />
+                    {p.href ? (
+                      <Link href={`${base}/${p.href}`} className="hover:underline">
+                        {p.texto}
+                      </Link>
+                    ) : (
+                      <span>{p.texto}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Secao>
+
+        <Secao titulo="Próximas ações" acao={<Link href={`${base}/plano`} className="text-[13px] text-tinta-3 hover:text-tinta">plano completo</Link>}>
+          <div className="painel overflow-hidden">
+            {proximasAcoes.length === 0 ? (
+              <Vazio>Nenhuma ação pendente.</Vazio>
+            ) : (
+              <table className="tabela">
+                <tbody>
+                  {proximasAcoes.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        {a.titulo}
+                        <div className="text-[12px] text-tinta-3">{a.responsavel ?? "Sem responsável"}</div>
+                      </td>
+                      <td className="w-[130px] text-right">
+                        <Prazo data={a.prazo} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </Secao>
+      </div>
+
+      <Secao titulo="Encarregado e canal do titular">
+        <div className="painel grid gap-4 px-4 py-3 text-[13.5px] sm:grid-cols-3">
+          <div>
+            <div className="rotulo">Encarregado (DPO)</div>
+            <div className="mt-1">{cliente.encarregado_nome ?? <span className="text-alerta">Não nomeado</span>}</div>
+          </div>
+          <div>
+            <div className="rotulo">Contato público</div>
+            <div className="mt-1">{cliente.encarregado_email ?? "—"}</div>
+          </div>
+          <div>
+            <div className="rotulo">Portal do titular</div>
+            <a href={`/portal/${cliente.slug}`} target="_blank" className="link mt-1 inline-block font-mono text-[12.5px]">
+              /portal/{cliente.slug}
+            </a>
+          </div>
+        </div>
+      </Secao>
+    </>
+  );
+}
