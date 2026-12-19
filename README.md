@@ -70,11 +70,27 @@ src/
 supabase/migrations/  estrutura do banco
 ```
 
+## Convenção de nomes dos módulos
+
+Os módulos usam os nomes reconhecidos no mercado de privacidade, sempre com o termo em português
+ao lado da sigla nas telas. Nomes de marca de outras ferramentas não são usados.
+
+| Módulo no sistema | Sigla de mercado | Base na LGPD |
+|---|---|---|
+| Encarregado | DPO | Art. 41 |
+| Inventário de dados | ROPA | Art. 37 |
+| Diagnóstico de maturidade | — | Art. 50 |
+| Relatório de impacto | RIPD (DPIA) | Arts. 5º, XVII, e 38 |
+| Teste de legítimo interesse | LIA | Arts. 7º, IX, e 10 |
+| Avaliação de transferência internacional | TIA | Arts. 33 a 36; Res. CD/ANPD nº 19/2024 |
+| Avaliação de impacto algorítmico | AIA | Art. 20 |
+| Avaliação de fornecedores (due diligence) | — | Arts. 39 e 42 |
+| Comunicação de incidente | CIS | Art. 48; Res. CD/ANPD nº 15/2024 |
+| Registro de não conformidade | RNC | Art. 50 |
+
 ## Próximos módulos sugeridos
 
-- Novos questionários no mesmo mecanismo (`src/lib/questionarios/modelos.ts`): fornecedores, setores, LIA, TIA, RIPD
-- RIPD / relatório de impacto
-- Gestão de fornecedores (operadores)
+- Novos questionários no mesmo mecanismo (`src/lib/questionarios/modelos.ts`): avaliação de fornecedores, diagnóstico por setor, LIA, TIA e RIPD
 - Políticas e documentos com versionamento
 - Banner de cookies e registro de consentimentos
 - Treinamentos com certificado
