@@ -1,7 +1,7 @@
 import { Formulario } from "@/componentes/formulario";
 import { CampoRisco, Marcadores } from "@/componentes/inventario";
 import { Campo } from "@/componentes/ui";
-import { AREAS, BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, CATEGORIAS_TITULARES, FREQUENCIAS, MEIOS, PAPEIS, TRATAMENTOS, VOLUMES } from "@/lib/lgpd";
+import { AREAS, BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, CATEGORIAS_TITULARES, CONSERVACAO, FREQUENCIAS, MEIOS, PAPEIS, TRATAMENTOS, VOLUMES } from "@/lib/lgpd";
 import type { Fornecedor, Processo, Sistema } from "@/lib/tipos";
 import { salvarProcesso } from "@/app/(app)/acoes";
 
@@ -58,7 +58,7 @@ export function FormProcesso({
           <Campo rotulo="ID">
             <input name="codigo" defaultValue={p?.codigo ?? ""} className="campo font-mono" placeholder="RH-01" />
           </Campo>
-          <Campo rotulo="Processo ou atividade">
+          <Campo rotulo="Operação ou processo">
             <input name="nome" defaultValue={p?.nome} required className="campo" placeholder="Ex.: Folha de pagamento" />
           </Campo>
           <Campo rotulo="Área">
@@ -66,22 +66,17 @@ export function FormProcesso({
             <Lista id="areas" opcoes={AREAS} />
           </Campo>
         </div>
-        <Campo rotulo="Descrição do processo">
+        <Campo rotulo="Descrição">
           <textarea name="descricao" defaultValue={p?.descricao ?? ""} rows={2} className="campo" />
         </Campo>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="Propósito" ajuda="Por que o processo existe para o negócio.">
-            <input name="proposito" defaultValue={p?.proposito ?? ""} className="campo" />
-          </Campo>
-          <Campo rotulo="Responsável pelo processo">
-            <input name="responsavel" defaultValue={p?.responsavel ?? ""} className="campo" />
-          </Campo>
-        </div>
+        <Campo rotulo="Responsável no cliente">
+          <input name="responsavel" defaultValue={p?.responsavel ?? ""} className="campo" />
+        </Campo>
       </Bloco>
 
-      <Bloco titulo="Dados e titulares">
+      <Bloco titulo="Titulares e dados">
         <div>
-          <span className="legenda">Titulares (natureza do dado)</span>
+          <span className="legenda">Categorias de titulares</span>
           <Marcadores nome="categorias_titulares" opcoes={CATEGORIAS_TITULARES} marcados={p?.categorias_titulares ?? []} />
         </div>
         <div>
@@ -90,7 +85,7 @@ export function FormProcesso({
         </div>
         <label className="flex items-center gap-2 text-[13.5px]">
           <input type="checkbox" name="dados_sensiveis" defaultChecked={p?.dados_sensiveis} className="accent-marca" />
-          Envolve dados sensíveis (saúde, biometria, religião etc. — art. 5º, II)
+          Envolve dado pessoal sensível (saúde, biometria, religião etc. — art. 5º, II)
         </label>
         <div className="grid gap-4 sm:grid-cols-4">
           <Campo rotulo="Volume">
@@ -101,7 +96,7 @@ export function FormProcesso({
             <input name="meio" list="meios" defaultValue={p?.meio ?? ""} className="campo" />
             <Lista id="meios" opcoes={MEIOS} />
           </Campo>
-          <Campo rotulo="Papel">
+          <Campo rotulo="Agente de tratamento">
             <input name="papel" list="papeis" defaultValue={p?.papel ?? ""} className="campo" />
             <Lista id="papeis" opcoes={PAPEIS} />
           </Campo>
@@ -120,15 +115,15 @@ export function FormProcesso({
         </div>
       </Bloco>
 
-      <Bloco titulo="Tratamento e base legal">
+      <Bloco titulo="Tratamento e hipótese legal">
         <div>
-          <span className="legenda">Tratamento realizado</span>
-          <Marcadores nome="tratamentos" opcoes={TRATAMENTOS} marcados={p?.tratamentos ?? []} outros={false} />
+          <span className="legenda">Operações de tratamento (art. 5º, X)</span>
+          <Marcadores nome="tratamentos" opcoes={TRATAMENTOS} marcados={p?.tratamentos ?? []} />
         </div>
         <Campo rotulo="Finalidade" ajuda="Para que os dados são usados. Seja específico (art. 6º, I).">
           <textarea name="finalidade" defaultValue={p?.finalidade} required rows={2} className="campo" />
         </Campo>
-        <Campo rotulo="Base legal" ajuda="Para dado sensível, use uma hipótese do art. 11.">
+        <Campo rotulo="Base legal (hipótese de tratamento)" ajuda="Para dado pessoal sensível, use uma hipótese do art. 11.">
           <select name="base_legal" defaultValue={p?.base_legal ?? ""} required className="campo">
             <option value="" disabled>
               Selecione…
@@ -140,7 +135,7 @@ export function FormProcesso({
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Dados sensíveis — art. 11">
+            <optgroup label="Dados pessoais sensíveis — art. 11">
               {BASES_LEGAIS_SENSIVEIS.map((b) => (
                 <option key={b.valor} value={b.valor}>
                   {b.rotulo} — {b.artigo}
@@ -149,31 +144,32 @@ export function FormProcesso({
             </optgroup>
           </select>
         </Campo>
-        <Campo rotulo="Detalhamento" ajuda="Em caso de obrigação legal ou regulatória, cite a norma (ex.: CLT art. 41, NR-7).">
+        <Campo rotulo="Norma que fundamenta" ajuda="Em caso de obrigação legal ou regulatória, cite a norma (ex.: CLT art. 41, NR-7).">
           <input name="detalhamento_base" defaultValue={p?.detalhamento_base ?? ""} className="campo" />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="Tempo de retenção">
+          <Campo rotulo="Prazo de conservação" ajuda="Até quando o dado é mantido (arts. 15 e 16).">
             <input name="retencao" defaultValue={p?.retencao ?? ""} className="campo" placeholder="Ex.: 5 anos após o desligamento" />
           </Campo>
-          <Campo rotulo="Base legal para a retenção">
-            <input name="base_retencao" defaultValue={p?.base_retencao ?? ""} className="campo" />
+          <Campo rotulo="Fundamento da conservação">
+            <input name="base_retencao" list="conservacao" defaultValue={p?.base_retencao ?? ""} className="campo" />
+            <Lista id="conservacao" opcoes={CONSERVACAO} />
           </Campo>
         </div>
       </Bloco>
 
-      <Bloco titulo="Fluxo do dado">
+      <Bloco titulo="Compartilhamento e armazenamento">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="Transferência interna" ajuda="Para quais áreas o dado vai.">
+          <Campo rotulo="Áreas internas que recebem o dado">
             <input name="transferencia_interna" defaultValue={p?.transferencia_interna ?? ""} className="campo" />
           </Campo>
-          <Campo rotulo="Transferência externa" ajuda="Detalhe em Compartilhamentos.">
+          <Campo rotulo="Uso compartilhado com terceiros" ajuda="Detalhe na aba Uso compartilhado (art. 5º, XVI).">
             <input name="compartilhamento" defaultValue={p?.compartilhamento ?? ""} className="campo" />
           </Campo>
         </div>
         <label className="flex items-center gap-2 text-[13.5px]">
           <input type="checkbox" name="transferencia_internacional" defaultChecked={p?.transferencia_internacional} className="accent-marca" />
-          Há transferência internacional
+          Há transferência internacional de dados (art. 33)
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -185,11 +181,11 @@ export function FormProcesso({
             )}
           </div>
           <div>
-            <span className="legenda">Fornecedores que tratam os dados</span>
+            <span className="legenda">Operadores que tratam os dados</span>
             {fornecedores.length ? (
               <Marcadores nome="fornecedor_ids" opcoes={fornecedores.map((s) => ({ valor: s.id, rotulo: s.nome }))} marcados={p?.fornecedor_ids ?? []} outros={false} />
             ) : (
-              <p className="ajuda">Nenhum fornecedor cadastrado ainda.</p>
+              <p className="ajuda">Nenhum operador cadastrado ainda.</p>
             )}
           </div>
         </div>
@@ -203,10 +199,10 @@ export function FormProcesso({
           <Campo rotulo="Onde coleta">
             <input name="onde_coleta" defaultValue={p?.onde_coleta ?? ""} className="campo" placeholder="Ex.: Formulário de admissão" />
           </Campo>
-          <Campo rotulo="Precisa de termo de consentimento?">
+          <Campo rotulo="Exige consentimento do titular? (art. 8º)">
             <SimNao nome="precisa_consentimento" valor={p?.precisa_consentimento} />
           </Campo>
-          <Campo rotulo="Pode ser excluído sob demanda?">
+          <Campo rotulo="Pode ser eliminado a pedido do titular? (art. 18, IV e VI)">
             <SimNao nome="exclusao_possivel" valor={p?.exclusao_possivel} />
           </Campo>
         </div>

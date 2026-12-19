@@ -4,16 +4,16 @@ import { TIPOS_SOLICITACAO } from "@/lib/lgpd";
 import { registrarSolicitacao } from "@/app/(app)/acoes";
 import { carregarCliente } from "../../carregar";
 
-export const metadata = { title: "Registrar solicitação" };
+export const metadata = { title: "Registrar requerimento" };
 
 export default async function NovaSolicitacao({ params }: PageProps<"/c/[cliente]/titulares/nova">) {
   const cliente = await carregarCliente(params);
   return (
     <>
       <Cabecalho
-        titulo="Registrar solicitação"
+        titulo="Registrar requerimento"
         descricao="Para pedidos que chegaram por e-mail, telefone ou presencialmente. Os do portal entram sozinhos."
-        voltar={{ href: `/c/${cliente.id}/titulares`, rotulo: "Solicitações" }}
+        voltar={{ href: `/c/${cliente.id}/titulares`, rotulo: "Requerimentos" }}
       />
       <div className="max-w-2xl">
         <Formulario acao={registrarSolicitacao} rotulo="Registrar e gerar protocolo" cancelar={`/c/${cliente.id}/titulares`}>

@@ -6,7 +6,7 @@ import { ROTULOS, formatarData, prazoAnpd } from "@/lib/lgpd";
 import { atualizarIncidente } from "@/app/(app)/acoes";
 import { carregarCliente } from "../carregar";
 
-export const metadata = { title: "Incidentes" };
+export const metadata = { title: "Incidentes de segurança" };
 
 export default async function Incidentes({ params }: PageProps<"/c/[cliente]/incidentes">) {
   const cliente = await carregarCliente(params);

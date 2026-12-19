@@ -31,7 +31,7 @@ export interface Processo {
   risco: Risco;
   responsavel: string | null;
   atualizado_em: string;
-  // Campos do Mapa de Dados Pessoais (MDP)
+  // Campos complementares do registro das operações de tratamento (art. 37)
   codigo?: string | null;
   descricao?: string | null;
   proposito?: string | null;
@@ -113,8 +113,8 @@ export interface Fornecedor extends AnaliseRisco {
   criticidade: string | null;
   tipos_dados: string | null;
   comentarios: string | null;
-  dpo_nome: string | null;
-  dpo_email: string | null;
+  encarregado_nome: string | null;
+  encarregado_email: string | null;
   qualificacao_tipo: string | null;
   qualificacao_data: string | null;
   qualificacao_resultado: string | null;

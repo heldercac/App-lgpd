@@ -68,7 +68,7 @@ export default async function Painel() {
 
       <div className="mb-9 flex flex-wrap gap-y-4">
         <Indicador valor={clientes.filter((c) => c.situacao !== "pausado").length} rotulo="clientes ativos" href="/clientes" />
-        <Indicador valor={solicitacoesAbertas.length} rotulo="solicitações em aberto" />
+        <Indicador valor={solicitacoesAbertas.length} rotulo="requerimentos em aberto" />
         <Indicador valor={urgentes.length} rotulo="vencem em até 3 dias" tom={urgentes.length ? "perigo" : undefined} />
         <Indicador valor={incidentesAbertos.length} rotulo="incidentes em tratamento" tom={incidentesAbertos.length ? "alerta" : undefined} />
         <Indicador valor={acoesAtrasadas.length} rotulo="ações atrasadas" tom={acoesAtrasadas.length ? "alerta" : undefined} />

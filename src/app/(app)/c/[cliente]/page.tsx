@@ -9,13 +9,13 @@ import { carregarCliente } from "./carregar";
 
 function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
   const pontos: { texto: string; href?: string }[] = [];
-  if (!temEncarregado) pontos.push({ texto: "Encarregado (DPO) não nomeado. A identidade e o contato devem ser públicos (art. 41)." });
-  if (processos.length === 0) pontos.push({ texto: "Inventário vazio. Comece pelo RH, que concentra a maior parte dos dados pessoais.", href: "inventario/novo" });
+  if (!temEncarregado) pontos.push({ texto: "Encarregado não nomeado. A identidade e o contato devem ser públicos (art. 41)." });
+  if (processos.length === 0) pontos.push({ texto: "Nenhuma operação de tratamento registrada. Comece pelo RH, que concentra a maior parte dos dados pessoais.", href: "inventario/novo" });
   for (const p of processos) {
     if (!p.retencao || /não definido/i.test(p.retencao))
-      pontos.push({ texto: `“${p.nome}” sem prazo de retenção definido.`, href: `inventario/${p.id}` });
+      pontos.push({ texto: `“${p.nome}” sem prazo de conservação definido.`, href: `inventario/${p.id}` });
     if (p.dados_sensiveis && !baseLegalDeSensivel(p.base_legal))
-      pontos.push({ texto: `“${p.nome}” trata dados sensíveis, mas a base legal escolhida é do art. 7º. Use uma hipótese do art. 11.`, href: `inventario/${p.id}` });
+      pontos.push({ texto: `“${p.nome}” trata dado pessoal sensível, mas a base legal escolhida é do art. 7º. Use uma hipótese do art. 11.`, href: `inventario/${p.id}` });
     if (p.transferencia_internacional && !p.compartilhamento)
       pontos.push({ texto: `“${p.nome}” tem transferência internacional sem o destinatário informado.`, href: `inventario/${p.id}` });
   }
@@ -64,7 +64,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
         />
         <Indicador valor={processos.length} rotulo="processos mapeados" href={`${base}/inventario`} />
         <Indicador valor={processos.filter((p) => p.dados_sensiveis).length} rotulo="com dados sensíveis" />
-        <Indicador valor={abertas.length} rotulo="solicitações abertas" href={`${base}/titulares`} tom={abertas.some((s) => diasAte(s.prazo_em) <= 3) ? "perigo" : undefined} />
+        <Indicador valor={abertas.length} rotulo="requerimentos abertos" href={`${base}/titulares`} tom={abertas.some((s) => diasAte(s.prazo_em) <= 3) ? "perigo" : undefined} />
         <Indicador valor={incidentes.filter((i) => i.situacao !== "encerrado").length} rotulo="incidentes abertos" href={`${base}/incidentes`} />
         <Indicador valor={`${pct}%`} rotulo={`do plano concluído (${concluidas}/${acoes.length})`} href={`${base}/plano`} />
       </div>
@@ -121,7 +121,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
       <Secao titulo="Encarregado e canal do titular">
         <div className="painel grid gap-4 px-4 py-3 text-[13.5px] sm:grid-cols-3">
           <div>
-            <div className="rotulo">Encarregado (DPO)</div>
+            <div className="rotulo">Encarregado</div>
             <div className="mt-1">{cliente.encarregado_nome ?? <span className="text-alerta">Não nomeado</span>}</div>
           </div>
           <div>

@@ -6,7 +6,7 @@ import { formatarData } from "@/lib/lgpd";
 import { carregarCliente } from "../../carregar";
 import { carregarInventario } from "../dados";
 
-export const metadata = { title: "Fornecedores" };
+export const metadata = { title: "Operadores" };
 
 const tomCriticidade = (c: string | null) => tomRisco((c ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
 
@@ -20,28 +20,28 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
   return (
     <>
       <Cabecalho
-        titulo="Inventário de dados pessoais"
-        descricao={`Operadores e terceiros que tratam dados pessoais em nome de ${cliente.nome}.${semQualificacao ? ` ${semQualificacao} ainda sem qualificação registrada.` : ""}`}
+        titulo="Registro das operações de tratamento"
+        descricao={`Operadores: quem trata dados pessoais em nome de ${cliente.nome} (art. 5º, VII, e art. 39).${semQualificacao ? ` ${semQualificacao} ainda sem verificação registrada.` : ""}`}
         acoes={
           <Link href={`${base}/novo`} className="botao">
-            <Plus size={15} /> Novo fornecedor
+            <Plus size={15} /> Novo operador
           </Link>
         }
       />
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />
       <div className="painel overflow-x-auto">
         {inv.fornecedores.length === 0 ? (
-          <Vazio>Nenhum fornecedor cadastrado.</Vazio>
+          <Vazio>Nenhum operador cadastrado.</Vazio>
         ) : (
           <table className="tabela">
             <thead>
               <tr>
-                <th>Fornecedor</th>
+                <th>Operador</th>
                 <th>Objeto</th>
                 <th>Criticidade</th>
-                <th>DPO</th>
-                <th>Qualificação</th>
-                <th className="text-right">Processos</th>
+                <th>Encarregado</th>
+                <th>Verificação</th>
+                <th className="text-right">Operações</th>
                 <th>Risco</th>
               </tr>
             </thead>
@@ -56,7 +56,7 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
                   </td>
                   <td className="max-w-[240px] text-tinta-2"><span className="line-clamp-2">{f.objeto ?? "—"}</span></td>
                   <td>{f.criticidade ? <Etiqueta tom={tomCriticidade(f.criticidade)}>{f.criticidade}</Etiqueta> : <span className="text-tinta-3">—</span>}</td>
-                  <td className="text-tinta-2">{f.dpo_email ?? f.dpo_nome ?? <span className="text-tinta-3">—</span>}</td>
+                  <td className="text-tinta-2">{f.encarregado_email ?? f.encarregado_nome ?? <span className="text-tinta-3">—</span>}</td>
                   <td className="whitespace-nowrap">
                     {f.qualificacao_data ? (
                       <span className="text-tinta-2">{f.qualificacao_resultado ?? "Feita"} · {formatarData(f.qualificacao_data)}</span>

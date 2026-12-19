@@ -40,13 +40,26 @@ export function baseLegalDeSensivel(valor: string) {
 }
 
 // ------------------------------------------------------------------
-// Listas do Mapa de Dados Pessoais (MDP)
+// Listas do registro das operações de tratamento (art. 37)
 // ------------------------------------------------------------------
 export const VOLUMES = ["< 6", "6 a 20", "21 a 100", "101 a 250", "251 a 1.000", "1.001 a 20.000", "> 20.000"];
 export const FREQUENCIAS = ["Sob demanda", "Horária", "Diária", "Semanal", "Mensal", "Anual", "Outra"];
 export const MEIOS = ["Eletrônico", "Papel", "Eletrônico e papel"];
+// Agentes de tratamento (art. 5º, VI, VII e IX). "Controlador conjunto" vem do guia de agentes da ANPD.
 export const PAPEIS = ["Controlador", "Operador", "Controlador conjunto"];
-export const TRATAMENTOS = ["Coleta", "Acesso", "Armazenamento", "Processamento", "Modificação", "Transferência", "Exclusão"];
+// Operações de tratamento, nos termos do art. 5º, X
+export const TRATAMENTOS = [
+  "Coleta", "Produção", "Recepção", "Classificação", "Utilização", "Acesso", "Reprodução", "Transmissão", "Distribuição",
+  "Processamento", "Arquivamento", "Armazenamento", "Eliminação", "Avaliação ou controle", "Modificação", "Comunicação",
+  "Transferência", "Difusão", "Extração",
+];
+// Hipóteses em que a conservação é autorizada após o término do tratamento (art. 16)
+export const CONSERVACAO = [
+  "Cumprimento de obrigação legal ou regulatória (art. 16, I)",
+  "Estudo por órgão de pesquisa (art. 16, II)",
+  "Transferência a terceiro (art. 16, III)",
+  "Uso exclusivo do controlador, anonimizados (art. 16, IV)",
+];
 export const METODOS_TRANSFERENCIA = [
   "Sistema (CRM, ERP, ITSM)",
   "Integração entre sistemas (API)",

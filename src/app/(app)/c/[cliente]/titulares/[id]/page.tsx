@@ -6,7 +6,7 @@ import { responderSolicitacao } from "@/app/(app)/acoes";
 import { carregarCliente } from "../../carregar";
 import { TOM_SOLICITACAO } from "../tons";
 
-export const metadata = { title: "Solicitação" };
+export const metadata = { title: "Requerimento" };
 
 function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -29,7 +29,7 @@ export default async function Solicitacao({ params }: PageProps<"/c/[cliente]/ti
       <Cabecalho
         titulo={`Protocolo ${s.protocolo}`}
         descricao={s.tipo}
-        voltar={{ href: `/c/${cliente.id}/titulares`, rotulo: "Solicitações" }}
+        voltar={{ href: `/c/${cliente.id}/titulares`, rotulo: "Requerimentos" }}
         acoes={<Etiqueta tom={TOM_SOLICITACAO[s.situacao]}>{ROTULOS.situacaoSolicitacao[s.situacao]}</Etiqueta>}
       />
 

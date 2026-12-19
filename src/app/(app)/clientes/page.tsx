@@ -14,7 +14,7 @@ export default async function Clientes() {
     <>
       <Cabecalho
         titulo="Clientes"
-        descricao="Empresas atendidas pela consultoria. Cada uma tem inventário, solicitações, incidentes e plano de ação próprios."
+        descricao="Empresas atendidas pela consultoria. Cada uma tem registro das operações, requerimentos de titulares, incidentes e plano de ação próprios."
         acoes={
           <Link href="/clientes/novo" className="botao">
             <Plus size={15} /> Novo cliente
@@ -31,7 +31,7 @@ export default async function Clientes() {
                 <th>Empresa</th>
                 <th>CNPJ</th>
                 <th>Setor</th>
-                <th>Encarregado (DPO)</th>
+                <th>Encarregado</th>
                 <th>Situação</th>
                 <th>Desde</th>
               </tr>

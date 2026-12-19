@@ -5,7 +5,7 @@ import { Cabecalho, Etiqueta, Vazio } from "@/componentes/ui";
 import { carregarCliente } from "../../carregar";
 import { carregarInventario } from "../dados";
 
-export const metadata = { title: "Compartilhamentos" };
+export const metadata = { title: "Uso compartilhado" };
 
 const INSEGUROS = /sem seguran|e-mail comum|whatsapp|telegram|mensageiro/i;
 
@@ -18,24 +18,24 @@ export default async function Compartilhamentos({ params }: PageProps<"/c/[clien
   return (
     <>
       <Cabecalho
-        titulo="Inventário de dados pessoais"
-        descricao="Para quem os dados saem, por qual meio e com que frequência (transferências externas)."
+        titulo="Registro das operações de tratamento"
+        descricao="Uso compartilhado de dados (art. 5º, XVI): com quem os dados são comunicados, por qual meio e com que frequência."
         acoes={
           <Link href={`${base}/novo`} className="botao">
-            <Plus size={15} /> Novo compartilhamento
+            <Plus size={15} /> Novo uso compartilhado
           </Link>
         }
       />
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />
       <div className="painel overflow-x-auto">
         {inv.compartilhamentos.length === 0 ? (
-          <Vazio>Nenhum compartilhamento registrado.</Vazio>
+          <Vazio>Nenhum uso compartilhado registrado.</Vazio>
         ) : (
           <table className="tabela">
             <thead>
               <tr>
-                <th>Quem recebe</th>
-                <th>Processo</th>
+                <th>Destinatário</th>
+                <th>Operação</th>
                 <th>Dados</th>
                 <th>Método</th>
                 <th>Frequência</th>
@@ -65,7 +65,7 @@ export default async function Compartilhamentos({ params }: PageProps<"/c/[clien
                           <div className="text-[12px] text-tinta-3">{p.area}</div>
                         </>
                       ) : (
-                        <span className="text-alerta">Sem processo</span>
+                        <span className="text-alerta">Sem operação</span>
                       )}
                     </td>
                     <td className="max-w-[240px] text-tinta-2"><span className="line-clamp-2">{c.dados ?? "—"}</span></td>

@@ -7,7 +7,7 @@ import { excluirCompartilhamento } from "@/app/(app)/acoes-inventario";
 import { carregarCliente } from "../../../carregar";
 import { FormCompartilhamento } from "../../formularios";
 
-export const metadata = { title: "Compartilhamento" };
+export const metadata = { title: "Uso compartilhado" };
 
 export default async function Compartilhamento({ params }: PageProps<"/c/[cliente]/inventario/compartilhamentos/[id]">) {
   const cliente = await carregarCliente(params);
@@ -18,10 +18,10 @@ export default async function Compartilhamento({ params }: PageProps<"/c/[client
   return (
     <>
       <Cabecalho
-        titulo={c ? `Compartilhamento com ${c.destino}` : "Novo compartilhamento"}
+        titulo={c ? `Uso compartilhado com ${c.destino}` : "Novo uso compartilhado"}
         descricao={cliente.nome}
-        voltar={{ href: `/c/${cliente.id}/inventario/compartilhamentos`, rotulo: "Compartilhamentos" }}
-        acoes={c && <BotaoExcluir acao={excluirCompartilhamento} id={c.id} clienteId={cliente.id} oque="este compartilhamento" />}
+        voltar={{ href: `/c/${cliente.id}/inventario/compartilhamentos`, rotulo: "Uso compartilhado" }}
+        acoes={c && <BotaoExcluir acao={excluirCompartilhamento} id={c.id} clienteId={cliente.id} oque="este uso compartilhado" />}
       />
       <div className="max-w-3xl">
         <FormCompartilhamento clienteId={cliente.id} compartilhamento={c ?? undefined} processos={processos} />

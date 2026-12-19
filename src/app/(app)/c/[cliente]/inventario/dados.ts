@@ -16,10 +16,10 @@ export async function carregarInventario(clienteId: string) {
     sistemas: listaSistemas,
     fornecedores: listaFornecedores,
     contagens: {
-      Processos: processos.length,
-      Compartilhamentos: listaCompart.length,
+      "Operações de tratamento": processos.length,
+      "Uso compartilhado": listaCompart.length,
       Sistemas: listaSistemas.length,
-      Fornecedores: listaFornecedores.length,
+      Operadores: listaFornecedores.length,
     },
   };
 }

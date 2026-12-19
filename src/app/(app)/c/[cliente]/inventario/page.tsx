@@ -38,15 +38,15 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
   return (
     <>
       <Cabecalho
-        titulo="Inventário de dados pessoais"
-        descricao={`Registro das operações de tratamento de ${cliente.nome} (art. 37), no modelo do Mapa de Dados Pessoais. ${processos.length} processos em ${Object.keys(porArea).length} áreas.`}
+        titulo="Registro das operações de tratamento"
+        descricao={`Operações de tratamento de dados pessoais de ${cliente.nome} (art. 37). ${processos.length} operações em ${Object.keys(porArea).length} áreas.`}
         acoes={
           <>
             <a href={`/c/${cliente.id}/inventario/csv`} className="botao-secundario">
               <Download size={14} /> Exportar CSV
             </a>
             <Link href={`/c/${cliente.id}/inventario/novo`} className="botao">
-              <Plus size={15} /> Novo processo
+              <Plus size={15} /> Nova operação
             </Link>
           </>
         }
@@ -58,9 +58,9 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
         <div className="mb-6 flex flex-wrap gap-y-4">
           <Indicador valor={conta((p) => p.risco === "alto")} rotulo="Risco alto" tom={conta((p) => p.risco === "alto") ? "perigo" : undefined} />
           <Indicador valor={conta((p) => p.risco === "medio")} rotulo="Risco médio" />
-          <Indicador valor={conta((p) => p.dados_sensiveis)} rotulo="Com dados sensíveis" />
+          <Indicador valor={conta((p) => p.dados_sensiveis)} rotulo="Com dado sensível" />
           <Indicador valor={sensivelArt7} rotulo="Sensível com base do art. 7º" tom={sensivelArt7 ? "alerta" : undefined} />
-          <Indicador valor={semRetencao} rotulo="Sem prazo de retenção" tom={semRetencao ? "alerta" : undefined} />
+          <Indicador valor={semRetencao} rotulo="Sem prazo de conservação" tom={semRetencao ? "alerta" : undefined} />
           <Indicador valor={semAvaliacao} rotulo="Sem análise 5 × 5" />
         </div>
       )}
@@ -68,13 +68,13 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
       {processos.length === 0 ? (
         <div className="painel">
           <Vazio>
-            Nenhum processo mapeado.{" "}
+            Nenhuma operação registrada.{" "}
             <Link href={`/c/${cliente.id}/inventario/novo`} className="link">
               Cadastre o primeiro
             </Link>{" "}
             ou{" "}
             <Link href={`/c/${cliente.id}/inventario/importar`} className="link">
-              importe a planilha do mapa de dados
+              importe a planilha de inventário
             </Link>
             .
           </Vazio>
@@ -84,12 +84,12 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
           <table className="tabela">
             <thead>
               <tr>
-                <th>Processo</th>
+                <th>Operação</th>
                 <th>Base legal</th>
                 <th>Titulares</th>
                 <th>Dados</th>
                 <th>Sistemas</th>
-                <th>Retenção</th>
+                <th>Conservação</th>
                 <th>Risco</th>
               </tr>
             </thead>

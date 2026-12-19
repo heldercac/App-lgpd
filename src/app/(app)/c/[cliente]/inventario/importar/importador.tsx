@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { FileSpreadsheet } from "lucide-react";
-import { analisarMdp, importarMdp, type RespostaImportacao } from "@/app/(app)/acoes-inventario";
+import { analisarPlanilha, importarPlanilha, type RespostaImportacao } from "@/app/(app)/acoes-inventario";
 import { rotuloBaseLegal } from "@/lib/lgpd";
 
 const ROTULO_RISCO = { baixo: "Baixo", medio: "Médio", alto: "Alto" } as Record<string, string>;
@@ -14,7 +14,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
   const [ocupado, iniciar] = useTransition();
   const entrada = useRef<HTMLInputElement>(null);
 
-  const enviar = (acao: typeof analisarMdp) => {
+  const enviar = (acao: typeof analisarPlanilha) => {
     if (!arquivo) return;
     const f = new FormData();
     f.set("cliente_id", clienteId);
@@ -30,13 +30,13 @@ export function Importador({ clienteId }: { clienteId: string }) {
       <div className="painel p-5">
         <h2 className="mb-1 text-[15px] font-semibold">Importação concluída</h2>
         <p className="mb-4 text-[13.5px] text-tinta-2">
-          Entraram {r.novos.processos} processos, {r.novos.compartilhamentos} compartilhamentos, {r.novos.sistemas} sistemas e{" "}
-          {r.novos.fornecedores} fornecedores.
+          Entraram {r.novos.processos} operações de tratamento, {r.novos.compartilhamentos} usos compartilhados, {r.novos.sistemas} sistemas e{" "}
+          {r.novos.fornecedores} operadores.
           {r.avisos.length > 0 && " Revise os itens apontados nos avisos."}
         </p>
         <div className="flex gap-2">
           <Link href={`/c/${clienteId}/inventario`} className="botao">
-            Ver inventário
+            Ver registro das operações
           </Link>
           <button
             className="botao-secundario"
@@ -93,7 +93,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
           />
         </label>
         <div className="mt-4 flex items-center gap-2">
-          <button className="botao" disabled={!arquivo || ocupado} onClick={() => enviar(analisarMdp)}>
+          <button className="botao" disabled={!arquivo || ocupado} onClick={() => enviar(analisarPlanilha)}>
             {ocupado && !r ? "Lendo planilha…" : "Analisar planilha"}
           </button>
           {resposta?.erro && <span className="text-[13px] text-perigo">{resposta.erro}</span>}
@@ -110,10 +110,10 @@ export function Importador({ clienteId }: { clienteId: string }) {
           </div>
           <div className="grid grid-cols-2 gap-y-4 px-5 py-4 sm:grid-cols-4">
             {[
-              ["Processos", r.novos.processos],
-              ["Compartilhamentos", r.novos.compartilhamentos],
+              ["Operações de tratamento", r.novos.processos],
+              ["Uso compartilhado", r.novos.compartilhamentos],
               ["Sistemas", r.novos.sistemas],
-              ["Fornecedores", r.novos.fornecedores],
+              ["Operadores", r.novos.fornecedores],
             ].map(([rotulo, n]) => (
               <div key={rotulo} className="border-l border-linha px-4 first:border-l-0 first:pl-0">
                 <div className="text-[24px] font-semibold leading-none">{n}</div>
@@ -126,7 +126,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
             <table className="tabela border-t border-linha">
               <thead>
                 <tr>
-                  <th>Primeiros processos</th>
+                  <th>Primeiras operações</th>
                   <th>Área</th>
                   <th>Base legal</th>
                   <th>Risco</th>
@@ -172,7 +172,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
           )}
 
           <div className="flex items-center gap-2 border-t border-linha px-5 py-4">
-            <button className="botao" disabled={ocupado || total === 0} onClick={() => enviar(importarMdp)}>
+            <button className="botao" disabled={ocupado || total === 0} onClick={() => enviar(importarPlanilha)}>
               {ocupado ? "Importando…" : `Importar ${total} registros`}
             </button>
             <button className="botao-secundario" disabled={ocupado} onClick={() => entrada.current?.click()}>

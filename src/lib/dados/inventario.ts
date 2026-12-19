@@ -1,5 +1,5 @@
 import "server-only";
-// Sistemas, fornecedores e compartilhamentos do inventário (modelo MDP),
+// Sistemas, operadores (tabela fornecedores) e uso compartilhado (tabela compartilhamentos) do registro das operações,
 // e a gravação em lote usada pela importação da planilha.
 import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";

@@ -40,7 +40,7 @@ const diagnosticoSituacional: ModeloQuestionario = {
       id: "governanca",
       nome: "Governança",
       perguntas: [
-        { id: "gov-1", texto: "A empresa nomeou formalmente um encarregado (DPO)?", fundamento: "Art. 41", peso: 3, acao: "Nomear o encarregado por documento formal da diretoria." },
+        { id: "gov-1", texto: "A empresa nomeou formalmente o encarregado pelo tratamento de dados pessoais?", fundamento: "Art. 41", peso: 3, acao: "Nomear o encarregado por documento formal da diretoria." },
         { id: "gov-2", texto: "A identidade e o contato do encarregado estão publicados no site?", fundamento: "Art. 41, § 1º", peso: 3, acao: "Publicar nome e e-mail do encarregado no site, de forma clara." },
         { id: "gov-3", texto: "Existe uma política interna de privacidade aprovada pela direção?", fundamento: "Art. 50", peso: 2, acao: "Redigir e aprovar a política interna de proteção de dados." },
         { id: "gov-4", texto: "Há responsáveis definidos pela privacidade em cada área?", ajuda: "Pontos focais que respondem pelo tratamento de dados no dia a dia da área.", fundamento: "Art. 50, § 2º", peso: 1, acao: "Indicar um ponto focal de privacidade em cada área." },
@@ -48,12 +48,12 @@ const diagnosticoSituacional: ModeloQuestionario = {
     },
     {
       id: "mapeamento",
-      nome: "Mapeamento de dados",
+      nome: "Registro das operações de tratamento",
       perguntas: [
-        { id: "map-1", texto: "Existe um inventário dos processos que tratam dados pessoais?", fundamento: "Art. 37", peso: 3, acao: "Fazer o inventário de dados pessoais por área." },
-        { id: "map-2", texto: "O inventário foi revisado nos últimos 12 meses?", fundamento: "Art. 37", peso: 2, acao: "Revisar o inventário e definir revisão anual." },
-        { id: "map-3", texto: "Cada processo tem a base legal definida e justificada?", fundamento: "Arts. 7º e 11", peso: 3, acao: "Definir e registrar a base legal de cada processo do inventário." },
-        { id: "map-4", texto: "Os prazos de guarda e de descarte dos dados estão definidos?", fundamento: "Arts. 15 e 16", peso: 2, acao: "Criar a tabela de temporalidade com prazos de guarda e descarte." },
+        { id: "map-1", texto: "Existe registro das operações de tratamento de dados pessoais?", fundamento: "Art. 37", peso: 3, acao: "Fazer o registro das operações de tratamento por área." },
+        { id: "map-2", texto: "O registro das operações foi revisado nos últimos 12 meses?", fundamento: "Art. 37", peso: 2, acao: "Revisar o registro das operações e definir revisão anual." },
+        { id: "map-3", texto: "Cada operação de tratamento tem a base legal definida e justificada?", fundamento: "Arts. 7º e 11", peso: 3, acao: "Definir e registrar a base legal de cada operação de tratamento." },
+        { id: "map-4", texto: "Os prazos de conservação e de eliminação dos dados estão definidos?", fundamento: "Arts. 15 e 16", peso: 2, acao: "Criar a tabela de temporalidade com prazos de guarda e descarte." },
       ],
     },
     {
@@ -62,18 +62,18 @@ const diagnosticoSituacional: ModeloQuestionario = {
       perguntas: [
         { id: "tit-1", texto: "O site tem um aviso de privacidade atualizado?", fundamento: "Art. 9º", peso: 3, acao: "Publicar aviso de privacidade no site com finalidades, bases legais e direitos." },
         { id: "tit-2", texto: "Existe um procedimento para responder aos titulares em até 15 dias?", fundamento: "Arts. 18 e 19", peso: 3, acao: "Definir o fluxo de atendimento ao titular e o canal de recebimento." },
-        { id: "tit-3", texto: "Os pedidos de titulares são registrados com data e resposta?", fundamento: "Art. 37", peso: 2, acao: "Registrar todos os pedidos de titulares com protocolo." },
+        { id: "tit-3", texto: "Os requerimentos de titulares são registrados com data e resposta?", fundamento: "Art. 37", peso: 2, acao: "Registrar todos os requerimentos de titulares com protocolo." },
         { id: "tit-4", texto: "O site permite recusar cookies não essenciais?", fundamento: "Arts. 7º, I, e 8º", peso: 2, acao: "Instalar banner de cookies com opção de aceitar e recusar." },
       ],
     },
     {
       id: "terceiros",
-      nome: "Fornecedores e terceiros",
+      nome: "Operadores e terceiros",
       perguntas: [
-        { id: "ter-1", texto: "A empresa sabe quais fornecedores recebem ou acessam dados pessoais?", fundamento: "Art. 39", peso: 2, acao: "Listar os fornecedores que tratam dados pessoais em nome da empresa." },
-        { id: "ter-2", texto: "Os contratos com esses fornecedores têm cláusulas de proteção de dados?", fundamento: "Arts. 39 e 42", peso: 3, acao: "Incluir aditivo de proteção de dados nos contratos com operadores." },
-        { id: "ter-3", texto: "Os fornecedores críticos passam por avaliação de segurança?", fundamento: "Art. 46", peso: 1, acao: "Aplicar questionário de segurança aos fornecedores críticos." },
-        { id: "ter-4", texto: "As transferências de dados para fora do Brasil estão identificadas?", ajuda: "Inclui serviços em nuvem hospedados no exterior.", fundamento: "Art. 33", peso: 2, acao: "Identificar transferências internacionais e o mecanismo que as autoriza." },
+        { id: "ter-1", texto: "A empresa sabe quais operadores (fornecedores) tratam dados pessoais em seu nome?", fundamento: "Art. 39", peso: 2, acao: "Listar os operadores que tratam dados pessoais em nome da empresa." },
+        { id: "ter-2", texto: "Os contratos com esses operadores têm cláusulas de proteção de dados?", fundamento: "Arts. 39 e 42", peso: 3, acao: "Incluir aditivo de proteção de dados nos contratos com operadores." },
+        { id: "ter-3", texto: "Os operadores críticos passam por avaliação de segurança?", fundamento: "Art. 46", peso: 1, acao: "Aplicar questionário de segurança aos operadores críticos." },
+        { id: "ter-4", texto: "As transferências internacionais de dados estão identificadas?", ajuda: "Inclui serviços em nuvem hospedados no exterior.", fundamento: "Art. 33", peso: 2, acao: "Identificar transferências internacionais e o mecanismo que as autoriza." },
       ],
     },
     {
@@ -109,7 +109,7 @@ const diagnosticoSituacional: ModeloQuestionario = {
       id: "sensiveis",
       nome: "Dados sensíveis e avaliações de impacto",
       perguntas: [
-        { id: "sen-1", texto: "Os processos com dados sensíveis (saúde, biometria etc.) estão identificados?", fundamento: "Arts. 5º, II, e 11", peso: 3, acao: "Marcar no inventário os processos com dados sensíveis e revisar suas bases legais." },
+        { id: "sen-1", texto: "As operações com dado pessoal sensível (saúde, biometria etc.) estão identificadas?", fundamento: "Arts. 5º, II, e 11", peso: 3, acao: "Marcar no registro das operações as operações com dados sensíveis e revisar suas bases legais." },
         { id: "sen-2", texto: "Dados de crianças e adolescentes são tratados com as cautelas do art. 14?", fundamento: "Art. 14", peso: 2, acao: "Revisar os tratamentos de dados de menores e obter consentimento dos responsáveis quando exigido." },
         { id: "sen-3", texto: "Há relatório de impacto (RIPD) para os tratamentos de alto risco?", fundamento: "Art. 38", peso: 2, acao: "Elaborar RIPD para os tratamentos classificados como alto risco." },
         { id: "sen-4", texto: "O uso do legítimo interesse está documentado com teste de balanceamento?", fundamento: "Art. 10", peso: 2, acao: "Documentar teste de legítimo interesse (LIA) para cada processo com essa base." },

@@ -1,4 +1,5 @@
-// Matriz de risco 5 × 5 (impacto × probabilidade), como no Mapa de Dados Pessoais.
+// Matriz de risco 5 × 5 (impacto × probabilidade). Não é termo da LGPD: é método de gestão de riscos usado
+// para priorizar as medidas de segurança (art. 46) e alimentar o relatório de impacto (art. 38).
 // Até 6: baixo · 7 a 14: médio · 15 ou mais: alto.
 import type { Risco } from "./tipos";
 

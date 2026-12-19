@@ -6,7 +6,7 @@ import { excluirFornecedor } from "@/app/(app)/acoes-inventario";
 import { carregarCliente } from "../../../carregar";
 import { FormFornecedor } from "../../formularios";
 
-export const metadata = { title: "Fornecedor" };
+export const metadata = { title: "Operador" };
 
 export default async function Fornecedor({ params }: PageProps<"/c/[cliente]/inventario/fornecedores/[id]">) {
   const cliente = await carregarCliente(params);
@@ -16,10 +16,10 @@ export default async function Fornecedor({ params }: PageProps<"/c/[cliente]/inv
   return (
     <>
       <Cabecalho
-        titulo={f?.nome ?? "Novo fornecedor"}
+        titulo={f?.nome ?? "Novo operador"}
         descricao={cliente.nome}
-        voltar={{ href: `/c/${cliente.id}/inventario/fornecedores`, rotulo: "Fornecedores" }}
-        acoes={f && <BotaoExcluir acao={excluirFornecedor} id={f.id} clienteId={cliente.id} oque="este fornecedor" />}
+        voltar={{ href: `/c/${cliente.id}/inventario/fornecedores`, rotulo: "Operadores" }}
+        acoes={f && <BotaoExcluir acao={excluirFornecedor} id={f.id} clienteId={cliente.id} oque="este operador" />}
       />
       <div className="max-w-3xl">
         <FormFornecedor clienteId={cliente.id} fornecedor={f ?? undefined} />

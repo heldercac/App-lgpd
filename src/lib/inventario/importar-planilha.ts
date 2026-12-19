@@ -1,6 +1,7 @@
-// Converte a planilha do Mapa de Dados Pessoais (MDP) em registros do sistema.
-// As colunas são reconhecidas pelo título, não pela posição, então funciona
-// mesmo que a planilha do cliente tenha colunas a mais, a menos ou em outra ordem.
+// Converte uma planilha de inventário de dados (Excel) em registros do sistema.
+// As colunas são reconhecidas pelo título, não pela posição, e aceitam os nomes
+// usados em modelos de mercado (ex.: "Fulcro", "Transferências", "DPO"). Ao gravar,
+// tudo passa a usar os termos da LGPD.
 import { baseLegalDeSensivel } from "../lgpd";
 import { nivel } from "../risco";
 import type { Compartilhamento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
@@ -133,8 +134,8 @@ const REGRAS_FORNECEDOR: Regra[] = [
   { campo: "criticidade", comeca: ["criticidade"] },
   { campo: "tipos_dados", comeca: ["tipo de dados"] },
   { campo: "comentarios", comeca: ["comentarios"] },
-  { campo: "dpo_nome", comeca: ["nome do dpo"] },
-  { campo: "dpo_email", comeca: ["e-mail dpo", "email dpo", "e-mail do dpo"] },
+  { campo: "encarregado_nome", comeca: ["nome do dpo", "encarregado", "nome do encarregado"] },
+  { campo: "encarregado_email", comeca: ["e-mail dpo", "email dpo", "e-mail do dpo", "e-mail do encarregado", "email do encarregado"] },
   { campo: "qualificacao_tipo", igual: ["tipo", "tipo de qualificacao"] },
   { campo: "qualificacao_data", igual: ["data", "data da qualificacao"] },
   { campo: "qualificacao_resultado", igual: ["resultado", "resultado da qualificacao"] },
@@ -184,6 +185,26 @@ function data(v: Celula | undefined): string | null {
     return `${ano}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   return t && /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : null;
+}
+
+/** Converte o nome da operação usado na planilha para o termo do art. 5º, X. */
+function operacaoLgpd(s: string) {
+  const t = normalizar(s);
+  const mapa: [RegExp, string][] = [
+    [/exclus|apaga|descart|delet/, "Eliminação"],
+    [/compartilh|envio|repasse/, "Comunicação"],
+    [/alter|atualiza|correc/, "Modificação"],
+    [/arquiv/, "Arquivamento"],
+    [/armazen|guard/, "Armazenamento"],
+    [/consult|visualiz|acesso/, "Acesso"],
+    [/uso|utiliza/, "Utilização"],
+    [/receb|recep/, "Recepção"],
+    [/transmi/, "Transmissão"],
+    [/transfer/, "Transferência"],
+    [/copia|reprodu/, "Reprodução"],
+    [/coleta|captura|cadastro/, "Coleta"],
+  ];
+  return mapa.find(([r]) => r.test(t))?.[1] ?? capitalizar(s);
 }
 
 function capitalizar(s: string) {
@@ -257,7 +278,7 @@ export interface ResumoImportacao {
   amostra: { nome: string; area: string; base: string | null; risco: string | null }[];
 }
 
-export function interpretarMdp(
+export function interpretarPlanilha(
   abas: Aba[],
   clienteId: string,
   existentes: { processos: Processo[]; sistemas: Sistema[]; fornecedores: Fornecedor[] },
@@ -314,13 +335,13 @@ export function interpretarMdp(
     if (h < 0 || !/fornec/i.test(aba.nome)) continue;
     const col = mapearColunas(aba.linhas[h], REGRAS_FORNECEDOR);
     const linhas = linhasDe(aba, h);
-    resumo.abas.push({ nome: aba.nome, tipo: "Fornecedores", linhas: linhas.length });
+    resumo.abas.push({ nome: aba.nome, tipo: "Operadores", linhas: linhas.length });
     for (const l of linhas) {
       const nome = texto(pegar(l, col, "nome")) ?? texto(pegar(l, col, "razao_social"));
       if (!nome) continue;
       const chave = normalizar(nome);
       if (lote.existentes.fornecedores[chave] || lote.fornecedores.some((f) => f.chave === chave)) {
-        resumo.ignorados.push(`Fornecedor “${nome}” já cadastrado`);
+        resumo.ignorados.push(`Operador “${nome}” já cadastrado`);
         continue;
       }
       lote.fornecedores.push({
@@ -338,8 +359,8 @@ export function interpretarMdp(
         criticidade: texto(pegar(l, col, "criticidade")),
         tipos_dados: texto(pegar(l, col, "tipos_dados")),
         comentarios: texto(pegar(l, col, "comentarios")),
-        dpo_nome: texto(pegar(l, col, "dpo_nome")),
-        dpo_email: texto(pegar(l, col, "dpo_email")),
+        encarregado_nome: texto(pegar(l, col, "encarregado_nome")),
+        encarregado_email: texto(pegar(l, col, "encarregado_email")),
         qualificacao_tipo: texto(pegar(l, col, "qualificacao_tipo")),
         qualificacao_data: data(pegar(l, col, "qualificacao_data")),
         qualificacao_resultado: texto(pegar(l, col, "qualificacao_resultado")),
@@ -362,7 +383,7 @@ export function interpretarMdp(
       })
       .filter((x): x is string => !!x);
 
-  // ---- Processos (aba Mapa de Dados)
+  // ---- Operações de tratamento
   const porCodigo = new Map<string, string>();
   for (const aba of abas) {
     const h = acharCabecalho(aba, ["processo", "base legal"]);
@@ -370,7 +391,7 @@ export function interpretarMdp(
     const col = mapearColunas(aba.linhas[h], REGRAS_PROCESSO);
     if (col.nome === undefined) continue;
     const linhas = linhasDe(aba, h);
-    resumo.abas.push({ nome: aba.nome, tipo: "Processos (mapa de dados)", linhas: linhas.length });
+    resumo.abas.push({ nome: aba.nome, tipo: "Operações de tratamento", linhas: linhas.length });
     for (const l of linhas) {
       const nome = texto(pegar(l, col, "nome"));
       if (!nome) continue;
@@ -379,7 +400,7 @@ export function interpretarMdp(
       const chaveSimples = `${normalizar(area)}|${normalizar(nome)}`;
       const codigo = texto(pegar(l, col, "codigo"));
       if (lote.existentes.processos[chaveSimples]) {
-        resumo.ignorados.push(`Processo “${nome}” (${area}) já existe no inventário`);
+        resumo.ignorados.push(`Operação “${nome}” (${area}) já existe no registro`);
         continue;
       }
       if (lote.processos.some((p) => p.chave === chave)) continue;
@@ -389,7 +410,7 @@ export function interpretarMdp(
       const baseTexto = texto(pegar(l, col, "base_legal"));
       const base = converterBaseLegal(baseTexto, texto(pegar(l, col, "fulcro")), sensivel);
       if (!base) resumo.avisos.push(`“${nome}”: base legal não reconhecida (${baseTexto ?? "em branco"}). Revise após importar.`);
-      else if (sensivel && !baseLegalDeSensivel(base)) resumo.avisos.push(`“${nome}”: dado sensível com base legal do art. 7º (${baseTexto}). Escolha uma hipótese do art. 11.`);
+      else if (sensivel && !baseLegalDeSensivel(base)) resumo.avisos.push(`“${nome}”: dado pessoal sensível com base legal do art. 7º (${baseTexto}). Escolha uma hipótese do art. 11.`);
 
       const risco = analiseRisco(l, col);
       const nivelRisco = nivel(risco.impacto, risco.probabilidade);
@@ -403,8 +424,8 @@ export function interpretarMdp(
         codigo,
         nome,
         area,
-        descricao: texto(pegar(l, col, "descricao")),
-        proposito: texto(pegar(l, col, "proposito")),
+        descricao: [texto(pegar(l, col, "descricao")), texto(pegar(l, col, "proposito"))].filter(Boolean).join("\n\n") || null,
+        proposito: null,
         finalidade,
         base_legal: base ?? "",
         detalhamento_base: texto(pegar(l, col, "detalhamento_base")),
@@ -418,7 +439,7 @@ export function interpretarMdp(
         acesso: texto(pegar(l, col, "acesso")),
         responsavel: texto(pegar(l, col, "responsavel")),
         observacoes: texto(pegar(l, col, "observacoes")),
-        tratamentos: lista(pegar(l, col, "tratamentos")).map(capitalizar),
+        tratamentos: lista(pegar(l, col, "tratamentos")).map(operacaoLgpd),
         frequencia: texto(pegar(l, col, "frequencia")),
         retencao: texto(pegar(l, col, "retencao")),
         base_retencao: texto(pegar(l, col, "base_retencao")),
@@ -447,7 +468,7 @@ export function interpretarMdp(
     if (h < 0) continue;
     const col = mapearColunas(aba.linhas[h], REGRAS_TRANSFERENCIA);
     const linhas = linhasDe(aba, h);
-    resumo.abas.push({ nome: aba.nome, tipo: "Compartilhamentos", linhas: linhas.length });
+    resumo.abas.push({ nome: aba.nome, tipo: "Uso compartilhado", linhas: linhas.length });
     for (const l of linhas) {
       const destino = texto(pegar(l, col, "destino"));
       const metodo = texto(pegar(l, col, "metodo"));
@@ -483,17 +504,17 @@ export function interpretarMdp(
         ...analiseRisco(l, col),
       };
       lote.compartilhamentos.push(c);
-      if (!proc) resumo.avisos.push(`Compartilhamento com “${destino}” não foi ligado a nenhum processo (processo “${texto(pegar(l, col, "processo")) ?? "—"}”).`);
+      if (!proc) resumo.avisos.push(`Uso compartilhado com “${destino}” não foi ligado a nenhuma operação (processo “${texto(pegar(l, col, "processo")) ?? "—"}” na planilha).`);
     }
     break;
   }
 
   if (naoEncontrados.sistemas.size)
-    resumo.avisos.push(`Sistemas citados no mapa que não estão na aba de sistemas: ${[...naoEncontrados.sistemas].slice(0, 12).join(", ")}.`);
+    resumo.avisos.push(`Sistemas citados nas operações que não estão na aba de sistemas: ${[...naoEncontrados.sistemas].slice(0, 12).join(", ")}.`);
   if (naoEncontrados.fornecedores.size)
-    resumo.avisos.push(`Fornecedores citados no mapa que não estão na aba de fornecedores: ${[...naoEncontrados.fornecedores].slice(0, 12).join(", ")}.`);
+    resumo.avisos.push(`Operadores citados nas operações que não estão na aba de fornecedores/operadores: ${[...naoEncontrados.fornecedores].slice(0, 12).join(", ")}.`);
   if (!resumo.abas.some((a) => a.tipo.startsWith("Processos")))
-    resumo.avisos.unshift("Não encontrei a aba do mapa de dados (precisa ter as colunas “Processo” e “Base legal”).");
+    resumo.avisos.unshift("Não encontrei a aba das operações de tratamento (precisa ter as colunas “Processo” e “Base legal”).");
 
   resumo.novos = {
     processos: lote.processos.length,

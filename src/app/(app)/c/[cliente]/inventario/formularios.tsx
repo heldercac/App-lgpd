@@ -42,7 +42,7 @@ export function FormSistema({ clienteId, sistema: s }: { clienteId: string; sist
         <Campo rotulo="Responsável pela operação">
           <input name="responsavel_operacao" defaultValue={s?.responsavel_operacao ?? ""} className="campo" />
         </Campo>
-        <Campo rotulo="Localização (jurisdição)" ajuda="País onde os dados ficam. Fora do Brasil é transferência internacional.">
+        <Campo rotulo="Localização (país)" ajuda="País onde os dados ficam. Fora do Brasil é transferência internacional (art. 33).">
           <input name="localizacao" defaultValue={s?.localizacao ?? ""} className="campo" placeholder="Brasil" />
         </Campo>
         <Campo rotulo="Certificações ou selos">
@@ -59,7 +59,7 @@ export function FormSistema({ clienteId, sistema: s }: { clienteId: string; sist
 
 export function FormFornecedor({ clienteId, fornecedor: f }: { clienteId: string; fornecedor?: Fornecedor }) {
   return (
-    <Formulario acao={salvarFornecedor} rotulo={f ? "Salvar alterações" : "Cadastrar fornecedor"} cancelar={`/c/${clienteId}/inventario/fornecedores`}>
+    <Formulario acao={salvarFornecedor} rotulo={f ? "Salvar alterações" : "Cadastrar operador"} cancelar={`/c/${clienteId}/inventario/fornecedores`}>
       <Ocultos clienteId={clienteId} id={f?.id} />
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr_180px]">
         <Campo rotulo="Empresa">
@@ -103,19 +103,19 @@ export function FormFornecedor({ clienteId, fornecedor: f }: { clienteId: string
           <input name="renovacao" defaultValue={f?.renovacao ?? ""} className="campo" placeholder="Automática, anual…" />
         </Campo>
       </div>
-      <Campo rotulo="Dados pessoais que o fornecedor trata">
+      <Campo rotulo="Dados pessoais que o operador trata">
         <input name="tipos_dados" defaultValue={f?.tipos_dados ?? ""} className="campo" />
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Encarregado (DPO) do fornecedor">
-          <input name="dpo_nome" defaultValue={f?.dpo_nome ?? ""} className="campo" />
+        <Campo rotulo="Encarregado do operador">
+          <input name="encarregado_nome" defaultValue={f?.encarregado_nome ?? ""} className="campo" />
         </Campo>
-        <Campo rotulo="E-mail do DPO">
-          <input type="email" name="dpo_email" defaultValue={f?.dpo_email ?? ""} className="campo" />
+        <Campo rotulo="E-mail do encarregado">
+          <input type="email" name="encarregado_email" defaultValue={f?.encarregado_email ?? ""} className="campo" />
         </Campo>
       </div>
       <fieldset className="space-y-4 rounded-md border border-linha p-4">
-        <legend className="px-1 text-[13px] font-semibold">Qualificação</legend>
+        <legend className="px-1 text-[13px] font-semibold">Verificação das garantias do operador (art. 39)</legend>
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo="Tipo">
             <input name="qualificacao_tipo" list="qualificacoes" defaultValue={f?.qualificacao_tipo ?? ""} className="campo" />
@@ -148,11 +148,11 @@ export function FormCompartilhamento({
   processos: Processo[];
 }) {
   return (
-    <Formulario acao={salvarCompartilhamento} rotulo={c ? "Salvar alterações" : "Registrar compartilhamento"} cancelar={`/c/${clienteId}/inventario/compartilhamentos`}>
+    <Formulario acao={salvarCompartilhamento} rotulo={c ? "Salvar alterações" : "Registrar uso compartilhado"} cancelar={`/c/${clienteId}/inventario/compartilhamentos`}>
       <Ocultos clienteId={clienteId} id={c?.id} />
-      <Campo rotulo="Processo">
+      <Campo rotulo="Operação de tratamento">
         <select name="processo_id" defaultValue={c?.processo_id ?? ""} className="campo">
-          <option value="">Sem processo vinculado</option>
+          <option value="">Sem operação vinculada</option>
           {processos.map((p) => (
             <option key={p.id} value={p.id}>
               {p.area} — {p.nome}
@@ -161,10 +161,10 @@ export function FormCompartilhamento({
         </select>
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="De onde vem a informação">
+        <Campo rotulo="Origem do dado">
           <input name="origem" defaultValue={c?.origem ?? ""} className="campo" />
         </Campo>
-        <Campo rotulo="Quem recebe">
+        <Campo rotulo="Destinatário">
           <input name="destino" defaultValue={c?.destino} required className="campo" />
         </Campo>
       </div>
@@ -192,11 +192,11 @@ export function FormCompartilhamento({
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-[13.5px]">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="dados_sensiveis" defaultChecked={c?.dados_sensiveis} className="accent-marca" />
-          Inclui dados sensíveis
+          Inclui dado pessoal sensível
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" name="internacional" defaultChecked={c?.internacional} className="accent-marca" />
-          Processado ou armazenado fora do Brasil
+          Transferência internacional (tratado ou armazenado fora do Brasil, art. 33)
         </label>
       </div>
       <Campo rotulo="Observações">

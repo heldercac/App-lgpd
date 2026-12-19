@@ -1,5 +1,5 @@
 "use client";
-// Peças do inventário (modelo MDP) usadas pelos formulários e listas.
+// Peças do registro das operações de tratamento (art. 37) usadas pelos formulários e listas.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -7,10 +7,10 @@ import { ESCALA_IMPACTO, ESCALA_PROBABILIDADE, nivel, pontuacao } from "@/lib/ri
 import type { AnaliseRisco } from "@/lib/tipos";
 
 const ABAS = [
-  { trecho: "", rotulo: "Processos" },
-  { trecho: "/compartilhamentos", rotulo: "Compartilhamentos" },
+  { trecho: "", rotulo: "Operações de tratamento" },
+  { trecho: "/compartilhamentos", rotulo: "Uso compartilhado" },
   { trecho: "/sistemas", rotulo: "Sistemas" },
-  { trecho: "/fornecedores", rotulo: "Fornecedores" },
+  { trecho: "/fornecedores", rotulo: "Operadores" },
   { trecho: "/importar", rotulo: "Importar planilha" },
 ];
 

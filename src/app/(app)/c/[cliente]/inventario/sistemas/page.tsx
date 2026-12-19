@@ -16,8 +16,8 @@ export default async function Sistemas({ params }: PageProps<"/c/[cliente]/inven
   return (
     <>
       <Cabecalho
-        titulo="Inventário de dados pessoais"
-        descricao="Sistemas, bancos de dados e repositórios onde os dados pessoais ficam guardados."
+        titulo="Registro das operações de tratamento"
+        descricao="Sistemas, bancos de dados e arquivos onde os dados pessoais são armazenados (art. 46)."
         acoes={
           <Link href={`${base}/novo`} className="botao">
             <Plus size={15} /> Novo sistema
@@ -36,7 +36,7 @@ export default async function Sistemas({ params }: PageProps<"/c/[cliente]/inven
                 <th>Hospedagem</th>
                 <th>Localização</th>
                 <th>Responsáveis</th>
-                <th className="text-right">Processos</th>
+                <th className="text-right">Operações</th>
                 <th>Risco</th>
               </tr>
             </thead>

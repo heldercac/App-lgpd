@@ -1,5 +1,5 @@
 -- =====================================================================
--- Inventário no modelo do Mapa de Dados Pessoais (MDP):
+-- Registro das operações de tratamento (art. 37), campos complementares:
 -- processos (com mais campos), compartilhamentos, sistemas e fornecedores,
 -- todos com análise de risco 5 × 5 (impacto × probabilidade).
 -- =====================================================================
@@ -65,8 +65,8 @@ create table public.fornecedores (
   criticidade             text,
   tipos_dados             text,
   comentarios             text,
-  dpo_nome                text,
-  dpo_email               text,
+  encarregado_nome                text,
+  encarregado_email               text,
   qualificacao_tipo       text,
   qualificacao_data       date,
   qualificacao_resultado  text,

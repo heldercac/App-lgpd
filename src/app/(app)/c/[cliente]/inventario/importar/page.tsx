@@ -6,11 +6,12 @@ import { Importador } from "./importador";
 
 export const metadata = { title: "Importar planilha" };
 
+// Título da aba no sistema (termo da LGPD) → colunas reconhecidas na planilha, inclusive nomes usados em modelos de mercado
 const ABAS_ESPERADAS = [
-  ["Mapa de Dados", "Processo, Área, Base Legal, Fulcro, Tipo de Dado, Sistemas, Fornecedores, Impacto, Probabilidade…"],
-  ["Transferências", "Processo, Quem recebe a informação, Método usado, Frequência, fora do Brasil…"],
+  ["Operações de tratamento", "Processo, Área, Finalidade, Base legal, artigo (“Fulcro”), Tipo de dado, Sistemas, Fornecedores, Impacto, Probabilidade…"],
+  ["Uso compartilhado", "Processo, Quem recebe a informação, Método usado, Frequência, fora do Brasil… (em alguns modelos, aba “Transferências”)"],
   ["Sistemas", "Sistemas, Hospedagem, Responsáveis, Localização…"],
-  ["Fornecedores", "Empresa, Razão Social, CNPJ, Criticidade, DPO, Qualificação…"],
+  ["Operadores", "Empresa, Razão social, CNPJ, Criticidade, Encarregado ou “DPO”, Qualificação… (em alguns modelos, aba “Fornecedores”)"],
 ];
 
 export default async function Importar({ params }: PageProps<"/c/[cliente]/inventario/importar">) {
@@ -18,7 +19,7 @@ export default async function Importar({ params }: PageProps<"/c/[cliente]/inven
   const inv = await carregarInventario(cliente.id);
   return (
     <>
-      <Cabecalho titulo="Inventário de dados pessoais" descricao="Traga o Mapa de Dados Pessoais (MDP) que o cliente já preencheu no Excel." />
+      <Cabecalho titulo="Registro das operações de tratamento" descricao="Traga a planilha de inventário de dados que o cliente já preencheu no Excel. Os registros entram com os termos da LGPD." />
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Importador clienteId={cliente.id} />
@@ -37,10 +38,11 @@ export default async function Importar({ params }: PageProps<"/c/[cliente]/inven
             ))}
           </ul>
           <p className="mb-3">
-            A base legal é lida pelo artigo (coluna “Fulcro”) ou pelo texto. Quando o tipo de dado é “Sensível”, a hipótese é
-            convertida para a equivalente do art. 11.
+            A base legal é lida pelo artigo ou pelo texto. Quando o dado é pessoal sensível, a hipótese é convertida para a
+            equivalente do art. 11. As operações de tratamento são convertidas para os termos do art. 5º, X (ex.: “Exclusão” vira
+            “Eliminação”).
           </p>
-          <p>Processos, sistemas e fornecedores que já existem no inventário (mesmo nome) não são duplicados.</p>
+          <p>Operações, sistemas e operadores que já existem no registro (mesmo nome) não são duplicados.</p>
         </aside>
       </div>
     </>

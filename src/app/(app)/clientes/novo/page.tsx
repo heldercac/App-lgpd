@@ -31,7 +31,7 @@ export default function NovoCliente() {
             </Campo>
           </div>
           <fieldset className="grid gap-4 border-t border-linha pt-5 sm:grid-cols-2">
-            <legend className="mb-3 text-[14px] font-semibold">Encarregado pelo tratamento (DPO)</legend>
+            <legend className="mb-3 text-[14px] font-semibold">Encarregado pelo tratamento de dados pessoais</legend>
             <Campo rotulo="Nome">
               <input name="encarregado_nome" className="campo" />
             </Campo>

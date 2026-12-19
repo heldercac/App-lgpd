@@ -3,7 +3,7 @@ import { fornecedores, sistemas } from "@/lib/dados/inventario";
 import { ROTULOS, artigoBaseLegal, gerarSlug, rotuloBaseLegal } from "@/lib/lgpd";
 import { pontuacao } from "@/lib/risco";
 
-// Exporta o inventário em CSV, na ordem de colunas do Mapa de Dados Pessoais
+// Exporta o registro das operações de tratamento em CSV, com os termos da LGPD
 // (separador ";" e BOM para abrir direto no Excel em português).
 export async function GET(_req: Request, ctx: RouteContext<"/c/[cliente]/inventario/csv">) {
   const { cliente: id } = await ctx.params;
@@ -17,16 +17,16 @@ export async function GET(_req: Request, ctx: RouteContext<"/c/[cliente]/inventa
   const celula = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const linhas = [
     [
-      "ID", "Área", "Processo", "Descrição do processo", "Propósito", "Titulares", "Volume de dados", "Dados pessoais", "Tipo de dado",
-      "Meio", "Papel", "Onde fica armazenado", "Quem pode acessar", "Responsável pelo processo", "Observações", "Tratamento realizado",
-      "Finalidade", "Frequência", "Base legal", "Fulcro", "Detalhamento", "Tempo de retenção", "Base legal da retenção",
-      "Transferência interna", "Transferência externa", "Transferência internacional", "Sistemas", "Fornecedores",
-      "Precisa de consentimento", "Quando coleta", "Onde coleta", "Pode ser excluído sob demanda", "Riscos relacionados",
+      "ID", "Área", "Operação de tratamento", "Descrição", "Contexto", "Categorias de titulares", "Volume de dados", "Dados pessoais", "Natureza do dado",
+      "Meio", "Agente de tratamento", "Onde fica armazenado", "Quem pode acessar", "Responsável no cliente", "Observações", "Operações de tratamento (art. 5º, X)",
+      "Finalidade", "Frequência", "Base legal", "Artigo", "Norma que fundamenta", "Prazo de conservação", "Fundamento da conservação (art. 16)",
+      "Áreas internas que recebem", "Uso compartilhado", "Transferência internacional", "Sistemas", "Operadores",
+      "Exige consentimento (art. 8º)", "Quando coleta", "Onde coleta", "Pode ser eliminado a pedido do titular", "Riscos relacionados",
       "Impacto", "Probabilidade", "Pontuação", "Nível de risco", "Ação de resposta ou controle", "Prazo", "Responsável pela ação",
     ],
     ...processos.map((p) => [
       p.codigo, p.area, p.nome, p.descricao, p.proposito, p.categorias_titulares.join(", "), p.volume, p.dados_pessoais.join(", "),
-      p.dados_sensiveis ? "Sensível" : "Pessoal", p.meio, p.papel, p.infraestrutura, p.acesso, p.responsavel, p.observacoes,
+      p.dados_sensiveis ? "Pessoal sensível" : "Pessoal", p.meio, p.papel, p.infraestrutura, p.acesso, p.responsavel, p.observacoes,
       (p.tratamentos ?? []).join(", "), p.finalidade, p.frequencia, rotuloBaseLegal(p.base_legal), artigoBaseLegal(p.base_legal),
       p.detalhamento_base, p.retencao, p.base_retencao, p.transferencia_interna, p.compartilhamento,
       p.transferencia_internacional ? "Sim" : "Não", nomes(p.sistema_ids, listaSistemas), nomes(p.fornecedor_ids, listaFornecedores),

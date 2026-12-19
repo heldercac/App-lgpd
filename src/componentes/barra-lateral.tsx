@@ -58,9 +58,9 @@ function Item({
 const SECOES = [
   { trecho: "", rotulo: "Visão geral", icone: LayoutList },
   { trecho: "/diagnosticos", rotulo: "Diagnósticos", icone: ClipboardCheck },
-  { trecho: "/inventario", rotulo: "Inventário de dados", icone: FileStack },
-  { trecho: "/titulares", rotulo: "Solicitações de titulares", icone: Inbox },
-  { trecho: "/incidentes", rotulo: "Incidentes", icone: AlertTriangle },
+  { trecho: "/inventario", rotulo: "Registro das operações", icone: FileStack },
+  { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
+  { trecho: "/incidentes", rotulo: "Incidentes de segurança", icone: AlertTriangle },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },
 ];
 
@@ -136,7 +136,7 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
           </div>
         ) : (
           <p className="mt-2 px-2 text-[12.5px] leading-snug text-tinta-3">
-            Escolha um cliente para ver inventário, solicitações, incidentes e plano de ação.
+            Escolha um cliente para ver o registro das operações, requerimentos, incidentes e plano de ação.
           </p>
         )}
       </nav>

@@ -1,10 +1,10 @@
 "use server";
-// Ações do inventário no modelo MDP: sistemas, fornecedores, compartilhamentos e importação da planilha.
+// Ações do registro das operações de tratamento (art. 37): sistemas, operadores, uso compartilhado e importação de planilha.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { listarProcessos, obterCliente } from "@/lib/dados";
 import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
-import { interpretarMdp, type ResumoImportacao } from "@/lib/inventario/importar-mdp";
+import { interpretarPlanilha, type ResumoImportacao } from "@/lib/inventario/importar-planilha";
 import { lerXlsx } from "@/lib/inventario/xlsx";
 import type { EstadoForm } from "./acoes";
 import { lerRisco, opcional, texto } from "./formdata";
@@ -49,9 +49,9 @@ export async function salvarFornecedor(_e: EstadoForm, f: FormData): Promise<Est
   const cliente_id = texto(f, "cliente_id");
   const id = opcional(f, "id") ?? undefined;
   const nome = texto(f, "nome");
-  if (!nome) return { erro: "Informe o nome do fornecedor." };
-  const email = opcional(f, "dpo_email");
-  if (email && !email.includes("@")) return { erro: "E-mail do DPO inválido." };
+  if (!nome) return { erro: "Informe o nome do operador." };
+  const email = opcional(f, "encarregado_email");
+  if (email && !email.includes("@")) return { erro: "E-mail do encarregado inválido." };
   if (id) await doCliente(fornecedores.obter(id), cliente_id);
   await fornecedores.salvar(
     {
@@ -68,8 +68,8 @@ export async function salvarFornecedor(_e: EstadoForm, f: FormData): Promise<Est
       criticidade: opcional(f, "criticidade"),
       tipos_dados: opcional(f, "tipos_dados"),
       comentarios: opcional(f, "comentarios"),
-      dpo_nome: opcional(f, "dpo_nome"),
-      dpo_email: email,
+      encarregado_nome: opcional(f, "encarregado_nome"),
+      encarregado_email: email,
       qualificacao_tipo: opcional(f, "qualificacao_tipo"),
       qualificacao_data: opcional(f, "qualificacao_data"),
       qualificacao_resultado: opcional(f, "qualificacao_resultado"),
@@ -85,7 +85,7 @@ export async function salvarCompartilhamento(_e: EstadoForm, f: FormData): Promi
   const cliente_id = texto(f, "cliente_id");
   const id = opcional(f, "id") ?? undefined;
   const destino = texto(f, "destino");
-  if (!destino) return { erro: "Informe quem recebe a informação." };
+  if (!destino) return { erro: "Informe o destinatário." };
   if (id) await doCliente(compartilhamentos.obter(id), cliente_id);
   await compartilhamentos.salvar(
     {
@@ -161,7 +161,7 @@ async function lerPlanilha(f: FormData) {
       sistemas.listar(cliente_id),
       fornecedores.listar(cliente_id),
     ]);
-    return { cliente_id, ...interpretarMdp(abas, cliente_id, { processos, sistemas: listaSistemas, fornecedores: listaFornecedores }) };
+    return { cliente_id, ...interpretarPlanilha(abas, cliente_id, { processos, sistemas: listaSistemas, fornecedores: listaFornecedores }) };
   } catch (e) {
     console.error(e);
     return { erro: "Não consegui ler a planilha. Confira se é um arquivo .xlsx válido e sem senha." } as const;
@@ -169,14 +169,14 @@ async function lerPlanilha(f: FormData) {
 }
 
 /** Primeiro passo: lê a planilha e devolve o que seria importado, sem gravar nada. */
-export async function analisarMdp(f: FormData): Promise<RespostaImportacao> {
+export async function analisarPlanilha(f: FormData): Promise<RespostaImportacao> {
   const r = await lerPlanilha(f);
   if ("erro" in r) return { erro: r.erro };
   return { resumo: r.resumo };
 }
 
 /** Segundo passo: lê de novo e grava. */
-export async function importarMdp(f: FormData): Promise<RespostaImportacao> {
+export async function importarPlanilha(f: FormData): Promise<RespostaImportacao> {
   const r = await lerPlanilha(f);
   if ("erro" in r) return { erro: r.erro };
   const n = r.resumo.novos;

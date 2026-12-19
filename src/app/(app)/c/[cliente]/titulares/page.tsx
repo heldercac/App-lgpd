@@ -6,7 +6,7 @@ import { ROTULOS, formatarData } from "@/lib/lgpd";
 import { carregarCliente } from "../carregar";
 import { TOM_SOLICITACAO } from "./tons";
 
-export const metadata = { title: "Solicitações de titulares" };
+export const metadata = { title: "Requerimentos de titulares" };
 
 
 export default async function Titulares({ params, searchParams }: PageProps<"/c/[cliente]/titulares">) {
@@ -24,11 +24,11 @@ export default async function Titulares({ params, searchParams }: PageProps<"/c/
   return (
     <>
       <Cabecalho
-        titulo="Solicitações de titulares"
+        titulo="Requerimentos de titulares"
         descricao="Pedidos feitos com base no art. 18. A resposta completa deve sair em até 15 dias do recebimento."
         acoes={
           <Link href={`${base}/nova`} className="botao">
-            <Plus size={15} /> Registrar solicitação
+            <Plus size={15} /> Registrar requerimento
           </Link>
         }
       />
@@ -44,7 +44,7 @@ export default async function Titulares({ params, searchParams }: PageProps<"/c/
 
       <div className="painel overflow-hidden">
         {lista.length === 0 ? (
-          <Vazio>{mostrarTodas ? "Nenhuma solicitação registrada." : "Nenhuma solicitação em aberto."}</Vazio>
+          <Vazio>{mostrarTodas ? "Nenhum requerimento registrado." : "Nenhum requerimento em aberto."}</Vazio>
         ) : (
           <table className="tabela">
             <thead>
