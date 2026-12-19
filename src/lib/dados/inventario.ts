@@ -4,10 +4,10 @@ import "server-only";
 import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";
 import type { Controles } from "../controles";
-import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
+import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema, TratamentoRisco } from "../tipos";
 import { baseDemo, type BaseDemo } from "./demo";
 
-type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos";
+type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos" | "riscos";
 type Registro = { id: string; cliente_id: string };
 
 function verificar<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -80,6 +80,7 @@ export const sistemas = tabelaDoCliente<Sistema>("sistemas", "nome");
 export const fornecedores = tabelaDoCliente<Fornecedor>("fornecedores", "nome");
 export const compartilhamentos = tabelaDoCliente<Compartilhamento>("compartilhamentos", "destino");
 export const documentos = tabelaDoCliente<Documento>("documentos", "titulo");
+export const riscos = tabelaDoCliente<TratamentoRisco>("riscos", "atualizado_em");
 
 export async function excluirProcesso(id: string) {
   if (MODO_DEMO) {

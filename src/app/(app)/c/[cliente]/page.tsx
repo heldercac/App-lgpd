@@ -6,6 +6,8 @@ import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
 import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
 import { situacaoOperador } from "@/lib/operadores";
 import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
+import { resumoRiscos } from "@/lib/riscos";
+import { carregarRiscos } from "./riscos/dados";
 import { carregarCliente } from "./carregar";
 
 
@@ -49,7 +51,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
     listarAvaliacoes(cliente.id),
     tabelaOperadores.listar(cliente.id),
   ]);
-  const docs = await tabelaDocumentos.listar(cliente.id);
+  const [docs, mapaRiscos] = await Promise.all([tabelaDocumentos.listar(cliente.id), carregarRiscos(cliente.id)]);
   const ultimoDiagnostico = avaliacoes.find((a) => a.situacao === "respondida" && a.modelo === "diagnostico-situacional");
   const modeloDiag = obterModelo("diagnostico-situacional")!;
   const maturidade = ultimoDiagnostico ? calcularResultado(modeloDiag, ultimoDiagnostico.respostas).geral : null;
@@ -59,6 +61,9 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   const pct = acoes.length ? Math.round((concluidas / acoes.length) * 100) : 0;
   const proximasAcoes = acoes.filter((a) => a.situacao !== "concluida").slice(0, 5);
   const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome, operadores, avaliacoes, docs);
+  const rr = resumoRiscos(mapaRiscos);
+  if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
+  if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
   const base = `/c/${cliente.id}`;
 
   return (

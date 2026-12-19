@@ -92,6 +92,18 @@ export async function salvarProcesso(dados: NovoProcesso, id?: string): Promise<
   else verificar(await sb.from("processos").insert(dados));
 }
 
+/** Altera só os campos informados de uma operação de tratamento. */
+export async function atualizarProcesso(id: string, campos: Partial<Omit<Processo, "id" | "cliente_id">>): Promise<void> {
+  const atualizado_em = new Date().toISOString();
+  if (MODO_DEMO) {
+    const p = baseDemo().processos.find((x) => x.id === id);
+    if (p) Object.assign(p, campos, { atualizado_em });
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.from("processos").update({ ...campos, atualizado_em }).eq("id", id));
+}
+
 // ------------------------------------------------------------ solicitações
 
 export async function listarSolicitacoes(clienteId?: string): Promise<Solicitacao[]> {
@@ -226,13 +238,14 @@ export async function listarAcoes(clienteId?: string): Promise<Acao[]> {
   return verificar(await q);
 }
 
-export async function criarAcao(dados: NovaAcao) {
+export async function criarAcao(dados: NovaAcao): Promise<string> {
   if (MODO_DEMO) {
-    baseDemo().acoes.push({ ...dados, id: novoId(), situacao: "a_fazer", criado_em: new Date().toISOString() });
-    return;
+    const id = novoId();
+    baseDemo().acoes.push({ ...dados, id, situacao: "a_fazer", criado_em: new Date().toISOString() });
+    return id;
   }
   const sb = await criarClienteSupabase();
-  verificar(await sb.from("acoes").insert(dados));
+  return verificar(await sb.from("acoes").insert(dados).select("id").single<{ id: string }>()).id;
 }
 
 export async function atualizarAcao(id: string, situacao: SituacaoAcao) {

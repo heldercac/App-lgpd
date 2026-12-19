@@ -240,3 +240,35 @@ export interface Documento {
   criado_em: string;
   atualizado_em: string;
 }
+
+// ------------------------------------------------------------ gestão de riscos
+
+export type OrigemRisco = "processo" | "compartilhamento" | "sistema" | "fornecedor" | "avulso";
+/** Resposta ao risco (método de gestão de riscos; não é termo da LGPD) */
+export type RespostaRisco = "mitigar" | "aceitar" | "transferir" | "evitar";
+
+/**
+ * Tratamento de um risco. Para riscos que vêm do registro das operações, a descrição, a análise
+ * inerente e a ação ficam no próprio registro de origem; aqui ficam só a resposta, o risco residual
+ * e a decisão da diretoria. Riscos avulsos (origem "avulso") guardam tudo aqui.
+ */
+export interface TratamentoRisco extends AnaliseRisco {
+  id: string;
+  cliente_id: string;
+  origem: OrigemRisco;
+  origem_id: string | null;
+  /** só para riscos avulsos */
+  titulo: string | null;
+  area: string | null;
+  resposta: RespostaRisco | null;
+  residual_impacto: number | null;
+  residual_probabilidade: number | null;
+  justificativa: string | null;
+  decisao: "aceito" | "rejeitado" | null;
+  decidido_por: string | null;
+  decidido_em: string | null;
+  observacao_decisao: string | null;
+  /** ação criada no plano de ação a partir deste risco */
+  acao_id: string | null;
+  atualizado_em: string;
+}

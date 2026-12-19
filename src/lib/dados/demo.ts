@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco } from "../tipos";
 import { modeloDocumento } from "../documentos/modelos";
 
 const dia = 86_400_000;
@@ -20,6 +20,7 @@ export interface BaseDemo {
   fornecedores: Fornecedor[];
   compartilhamentos: Compartilhamento[];
   documentos: Documento[];
+  riscos: TratamentoRisco[];
   protocolo: number;
 }
 
@@ -329,7 +330,20 @@ function criarBase(): BaseDemo {
     },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, protocolo: 45 };
+  // Gestão de riscos: tratamentos de exemplo no c1
+  const tr = (t: Partial<TratamentoRisco> & Pick<TratamentoRisco, "id" | "origem">): TratamentoRisco => ({
+    cliente_id: "c1", origem_id: null, titulo: null, area: null, risco_descricao: null, impacto: null, probabilidade: null,
+    acao_controle: null, acao_prazo: null, acao_responsavel: null, resposta: null, residual_impacto: null, residual_probabilidade: null,
+    justificativa: null, decisao: null, decidido_por: null, decidido_em: null, observacao_decisao: null, acao_id: null, atualizado_em: haDias(5), ...t,
+  });
+  const riscos: TratamentoRisco[] = [
+    tr({ id: "r1", origem: "fornecedor", origem_id: "fo1", resposta: "transferir", acao_id: "a3" }),
+    tr({ id: "r2", origem: "sistema", origem_id: "si2", resposta: "mitigar", residual_impacto: 4, residual_probabilidade: 2, justificativa: "Mesmo após a revisão, a pasta continua acessível a todo o RH." }),
+    tr({ id: "r3", origem: "avulso", titulo: "Colaboradores sem treinamento periódico em proteção de dados", area: "Governança", risco_descricao: "Erros de envio e de descarte por falta de orientação", impacto: 3, probabilidade: 4, acao_controle: "Treinamento anual obrigatório com registro de presença", acao_prazo: dataEmDias(40), acao_responsavel: "Consultoria", resposta: "mitigar", residual_impacto: 3, residual_probabilidade: 2 }),
+    tr({ id: "r4", origem: "avulso", titulo: "Câmeras de CFTV com visão parcial do refeitório", area: "Portaria", risco_descricao: "Captação de imagem em área de descanso", impacto: 3, probabilidade: 3, resposta: "aceitar", justificativa: "Cobertura necessária para a saída de emergência.", decisao: "aceito", decidido_por: "Ricardo Alves — Diretor", decidido_em: haDias(30).slice(0, 10) }),
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

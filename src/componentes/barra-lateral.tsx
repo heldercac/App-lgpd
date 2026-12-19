@@ -14,6 +14,7 @@ import {
   LogOut,
   SquareGanttChart,
   FileText,
+  Grid3x3,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -60,6 +61,7 @@ const SECOES = [
   { trecho: "", rotulo: "Visão geral", icone: LayoutList },
   { trecho: "/diagnosticos", rotulo: "Diagnósticos", icone: ClipboardCheck },
   { trecho: "/inventario", rotulo: "Registro das operações", icone: FileStack },
+  { trecho: "/riscos", rotulo: "Mapa de riscos", icone: Grid3x3 },
   { trecho: "/documentos", rotulo: "Documentos", icone: FileText },
   { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
   { trecho: "/incidentes", rotulo: "Incidentes de segurança", icone: AlertTriangle },
