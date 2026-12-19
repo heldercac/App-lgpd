@@ -3,6 +3,7 @@ import "server-only";
 // e a gravação em lote usada pela importação da planilha.
 import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";
+import type { Controles } from "../controles";
 import type { Compartilhamento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
 import { baseDemo, type BaseDemo } from "./demo";
 
@@ -91,10 +92,13 @@ export interface LoteImportacao {
   compartilhamentos: (Omit<Compartilhamento, "id" | "processo_id"> & { chave_processo: string | null })[];
   /** chave normalizada → id dos registros que o cliente já tinha antes da importação */
   existentes: { sistemas: Record<string, string>; fornecedores: Record<string, string>; processos: Record<string, string> };
+  /** Medidas de segurança acrescentadas a sistemas que já existiam */
+  controlesExistentes: { id: string; controles: Controles }[];
 }
 
 /** Grava o lote em ordem (sistemas e fornecedores, processos, compartilhamentos) ligando as referências. */
 export async function gravarLote(lote: LoteImportacao) {
+  for (const s of lote.controlesExistentes) await sistemas.atualizar(s.id, { controles: s.controles });
   const idsSistemas = new Map<string, string>(Object.entries(lote.existentes.sistemas));
   const idsFornecedores = new Map<string, string>(Object.entries(lote.existentes.fornecedores));
   const idsProcessos = new Map<string, string>();

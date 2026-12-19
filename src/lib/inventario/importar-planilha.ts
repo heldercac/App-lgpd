@@ -4,6 +4,7 @@
 // tudo passa a usar os termos da LGPD.
 import { baseLegalDeSensivel } from "../lgpd";
 import { nivel } from "../risco";
+import { CONTROLES, classificarDescricao, normalizarCodigo, type Controles } from "../controles";
 import type { Compartilhamento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
 import type { LoteImportacao } from "../dados/inventario";
 import type { Aba, Celula } from "./xlsx";
@@ -273,6 +274,8 @@ function analiseRisco(linha: Celula[], col: Record<string, number>) {
 export interface ResumoImportacao {
   abas: { nome: string; tipo: string; linhas: number }[];
   novos: { processos: number; compartilhamentos: number; sistemas: number; fornecedores: number };
+  /** Medidas de segurança lidas das colunas de controles da aba de sistemas */
+  controles: { sistemas: number; descricoes: number; aClassificar: number; atualizados: number };
   ignorados: string[];
   avisos: string[];
   amostra: { nome: string; area: string; base: string | null; risco: string | null }[];
@@ -289,8 +292,9 @@ export function interpretarPlanilha(
     processos: [],
     compartilhamentos: [],
     existentes: { sistemas: {}, fornecedores: {}, processos: {} },
+    controlesExistentes: [],
   };
-  const resumo: ResumoImportacao = { abas: [], novos: { processos: 0, compartilhamentos: 0, sistemas: 0, fornecedores: 0 }, ignorados: [], avisos: [], amostra: [] };
+  const resumo: ResumoImportacao = { abas: [], novos: { processos: 0, compartilhamentos: 0, sistemas: 0, fornecedores: 0 }, controles: { sistemas: 0, descricoes: 0, aClassificar: 0, atualizados: 0 }, ignorados: [], avisos: [], amostra: [] };
 
   const linhasDe = (aba: Aba, h: number) => aba.linhas.slice(h + 1).filter((l) => l.some((c) => c !== null && String(c).trim() !== ""));
   const pegar = (linha: Celula[], col: Record<string, number>, campo: string) => (col[campo] === undefined ? null : linha[col[campo]]);
@@ -304,14 +308,38 @@ export function interpretarPlanilha(
     const h = acharCabecalho(aba, ["hospedagem"]);
     if (h < 0 || !/sistem/i.test(aba.nome + String(aba.linhas[h].find((c) => c !== null)))) continue;
     const col = mapearColunas(aba.linhas[h], REGRAS_SISTEMA);
+    // Colunas de controles: título começa com o código, ex.: "# 5.1 - Políticas…" ou "7.01 Segurança física"
+    const conhecidos = new Set(CONTROLES.map((c) => c.codigo));
+    const colControles = aba.linhas[h]
+      .map((c, i) => [i, /^#?\s*(\d{1,2}\.\d{1,2})\b/.exec(String(c ?? "").trim())?.[1]] as const)
+      .filter((x): x is readonly [number, string] => !!x[1] && conhecidos.has(normalizarCodigo(x[1])))
+      .map(([i, cod]) => [i, normalizarCodigo(cod)] as const);
+    const lerControles = (l: Celula[]) => {
+      const r: Controles = {};
+      for (const [i, cod] of colControles) {
+        const bruto = l[i] === null || l[i] === undefined ? "" : String(l[i]).replace(/\r/g, "").trim();
+        if (!bruto) continue;
+        const situacao = classificarDescricao(bruto);
+        r[cod] = situacao === "na" ? { situacao } : { situacao, descricao: bruto };
+        resumo.controles.descricoes++;
+        if (!situacao) resumo.controles.aClassificar++;
+      }
+      if (Object.keys(r).length) resumo.controles.sistemas++;
+      return r;
+    };
     const linhas = linhasDe(aba, h);
-    resumo.abas.push({ nome: aba.nome, tipo: "Sistemas", linhas: linhas.length });
+    resumo.abas.push({ nome: aba.nome, tipo: colControles.length ? `Sistemas e ${colControles.length} medidas de segurança` : "Sistemas", linhas: linhas.length });
     for (const l of linhas) {
       const nome = texto(pegar(l, col, "nome"));
       if (!nome) continue;
       const chave = normalizar(nome);
-      if (lote.existentes.sistemas[chave] || lote.sistemas.some((s) => s.chave === chave)) {
-        resumo.ignorados.push(`Sistema “${nome}” já cadastrado`);
+      const idExistente = lote.existentes.sistemas[chave];
+      if (idExistente || lote.sistemas.some((s) => s.chave === chave)) {
+        // Sistema já cadastrado: só acrescenta as medidas de segurança que ainda não foram avaliadas
+        const atual = existentes.sistemas.find((s) => s.id === idExistente)?.controles ?? {};
+        const novos = Object.fromEntries(Object.entries(lerControles(l)).filter(([cod]) => !atual[cod]));
+        if (idExistente && Object.keys(novos).length) lote.controlesExistentes.push({ id: idExistente, controles: { ...atual, ...novos } });
+        else resumo.ignorados.push(`Sistema “${nome}” já cadastrado`);
         continue;
       }
       lote.sistemas.push({
@@ -324,6 +352,7 @@ export function interpretarPlanilha(
         responsavel_operacao: texto(pegar(l, col, "responsavel_operacao")),
         localizacao: texto(pegar(l, col, "localizacao")),
         observacoes: texto(pegar(l, col, "observacoes")),
+        controles: lerControles(l),
         ...analiseRisco(l, col),
       });
     }
@@ -516,6 +545,7 @@ export function interpretarPlanilha(
   if (!resumo.abas.some((a) => a.tipo.startsWith("Processos")))
     resumo.avisos.unshift("Não encontrei a aba das operações de tratamento (precisa ter as colunas “Processo” e “Base legal”).");
 
+  resumo.controles.atualizados = lote.controlesExistentes.length;
   resumo.novos = {
     processos: lote.processos.length,
     compartilhamentos: lote.compartilhamentos.length,

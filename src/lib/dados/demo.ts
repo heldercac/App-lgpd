@@ -277,6 +277,19 @@ function criarBase(): BaseDemo {
     { ...semRisco, id: "fo2", cliente_id: "c1", nome: "Contabilidade terceirizada", razao_social: null, cnpj: null, contrato: "CT-002", area: "Recursos Humanos", objeto: "Folha de pagamento e eSocial", inicio: null, vigencia: "Indeterminado", renovacao: null, criticidade: "Alta", tipos_dados: "Dados pessoais e sensíveis", comentarios: null, encarregado_nome: "Renata Alves", encarregado_email: "dpo@contabil.example", qualificacao_tipo: "Questionário", qualificacao_data: haDias(120).slice(0, 10), qualificacao_resultado: "Aprovado", aditivo_enviado_em: haDias(150).slice(0, 10), aditivo_assinado_em: haDias(130).slice(0, 10), impacto: 4, probabilidade: 1, risco_descricao: null, acao_controle: null, acao_prazo: null, acao_responsavel: null },
   ];
   processos.find((x) => x.id === "p1")!.sistema_ids = ["si1", "si2"];
+  sistemas.find((x) => x.id === "si1")!.controles = {
+    "5.15": { situacao: "atende", descricao: "Perfis por departamento, revisados pelo TI a cada semestre." },
+    "5.17": { situacao: "parcial", descricao: "Permite senha forte, mas a regra não está ativada." },
+    "5.23": { situacao: "atende", descricao: "Contrato com o fornecedor prevê ISO 27001 e data center no Brasil." },
+    "5.24": { situacao: "nao", descricao: "Não há procedimento de incidentes." },
+    "8.2": { situacao: "parcial", descricao: "Um usuário administrador compartilhado pela equipe de TI." },
+    "8.5": { situacao: null, descricao: "Login integrado ao AD da empresa." },
+    "8.13": { situacao: "atende", descricao: "Backup diário do fornecedor, com retenção de 30 dias." },
+    "8.15": { situacao: null, descricao: "Logs gravados na base do próprio sistema; só o administrador consulta." },
+    "8.24": { situacao: "atende", descricao: "Acesso por HTTPS; base criptografada pelo fornecedor." },
+    "7.1": { situacao: "na" },
+    "7.2": { situacao: "na" },
+  };
   processos.find((x) => x.id === "p1")!.fornecedor_ids = ["fo2"];
   processos.find((x) => x.id === "p2")!.fornecedor_ids = ["fo1"];
   processos.find((x) => x.id === "p3")!.sistema_ids = ["si3"];

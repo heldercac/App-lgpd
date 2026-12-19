@@ -1,3 +1,5 @@
+import type { Controles } from "./controles";
+
 export type Risco = "baixo" | "medio" | "alto";
 
 export type SituacaoCliente = "implantacao" | "manutencao" | "pausado";
@@ -96,6 +98,8 @@ export interface Sistema extends AnaliseRisco {
   responsavel_operacao: string | null;
   localizacao: string | null;
   observacoes: string | null;
+  /** Medidas de segurança (art. 46), por código de controle da ISO 27001 */
+  controles?: Controles;
 }
 
 export interface Fornecedor extends AnaliseRisco {

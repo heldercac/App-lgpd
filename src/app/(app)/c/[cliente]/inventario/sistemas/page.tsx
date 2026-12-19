@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AbasInventario, Pontuacao } from "@/componentes/inventario";
 import { Cabecalho, Etiqueta, Vazio } from "@/componentes/ui";
+import { resumirControles } from "@/lib/controles";
 import { carregarCliente } from "../../carregar";
 import { carregarInventario } from "../dados";
 
@@ -37,6 +38,7 @@ export default async function Sistemas({ params }: PageProps<"/c/[cliente]/inven
                 <th>Localização</th>
                 <th>Responsáveis</th>
                 <th className="text-right">Operações</th>
+                <th>Medidas de segurança</th>
                 <th>Risco</th>
               </tr>
             </thead>
@@ -57,6 +59,18 @@ export default async function Sistemas({ params }: PageProps<"/c/[cliente]/inven
                     {[s.responsavel_ambiente, s.responsavel_operacao].filter(Boolean).join(" · ") || "—"}
                   </td>
                   <td className="text-right font-mono text-tinta-2">{usoPor(s.id)}</td>
+                  <td className="whitespace-nowrap">
+                    {(() => {
+                      const r = resumirControles(s.controles);
+                      return (
+                        <Link href={`${base}/${s.id}/controles`} className="hover:underline">
+                          {r.indice === null ? <span className="text-tinta-3">Não avaliado</span> : <span className="font-medium">{r.indice}%</span>}
+                          {r.nao > 0 && <span className="ml-2 text-[12px] text-perigo">{r.nao} não atende</span>}
+                          {r.aClassificar > 0 && <span className="ml-2 text-[12px] text-alerta">{r.aClassificar} a classificar</span>}
+                        </Link>
+                      );
+                    })()}
+                  </td>
                   <td><Pontuacao impacto={s.impacto} probabilidade={s.probabilidade} /></td>
                 </tr>
               ))}

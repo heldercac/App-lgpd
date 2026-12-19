@@ -23,7 +23,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
   };
 
   const r = resposta?.resumo;
-  const total = r ? r.novos.processos + r.novos.compartilhamentos + r.novos.sistemas + r.novos.fornecedores : 0;
+  const total = r ? r.novos.processos + r.novos.compartilhamentos + r.novos.sistemas + r.novos.fornecedores + r.controles.atualizados : 0;
 
   if (resposta?.importado && r) {
     return (
@@ -32,6 +32,7 @@ export function Importador({ clienteId }: { clienteId: string }) {
         <p className="mb-4 text-[13.5px] text-tinta-2">
           Entraram {r.novos.processos} operações de tratamento, {r.novos.compartilhamentos} usos compartilhados, {r.novos.sistemas} sistemas e{" "}
           {r.novos.fornecedores} operadores.
+          {r.controles.descricoes > 0 && ` Medidas de segurança: ${r.controles.descricoes} avaliações de controles.`}
           {r.avisos.length > 0 && " Revise os itens apontados nos avisos."}
         </p>
         <div className="flex gap-2">
@@ -121,6 +122,16 @@ export function Importador({ clienteId }: { clienteId: string }) {
               </div>
             ))}
           </div>
+
+          {r.controles.descricoes > 0 && (
+            <p className="border-t border-linha px-5 py-3 text-[13px] text-tinta-2">
+              Medidas de segurança (art. 46): {r.controles.descricoes} avaliações de controles em {r.controles.sistemas} sistemas
+              {r.controles.atualizados > 0 && `, sendo ${r.controles.atualizados} sistemas já cadastrados que recebem as avaliações que faltavam`}.
+              {r.controles.aClassificar > 0 && (
+                <> {r.controles.aClassificar} trazem só a descrição e ficam <span className="text-alerta">a classificar</span> (atende, em parte ou não atende).</>
+              )}
+            </p>
+          )}
 
           {r.amostra.length > 0 && (
             <table className="tabela border-t border-linha">

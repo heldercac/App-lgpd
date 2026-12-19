@@ -6,6 +6,7 @@ import { criarAvaliacao, listarProcessos, obterCliente } from "@/lib/dados";
 import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
 import { interpretarPlanilha, type ResumoImportacao } from "@/lib/inventario/importar-planilha";
 import { lerXlsx } from "@/lib/inventario/xlsx";
+import { CONTROLES, type Controles, type SituacaoControle } from "@/lib/controles";
 import type { EstadoForm } from "./acoes";
 import { lerRisco, opcional, texto } from "./formdata";
 
@@ -143,6 +144,31 @@ export async function excluirProcessoAcao(f: FormData) {
   voltar(cliente_id, "");
 }
 
+// ------------------------------------------------- medidas de segurança (art. 46)
+
+export async function salvarControles(_e: { erro?: string; aviso?: string } | null, f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  const sistema = await doCliente(sistemas.obter(texto(f, "id")), cliente_id);
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(texto(f, "controles") || "{}");
+  } catch {
+    return { erro: "Não consegui ler as avaliações." };
+  }
+  const validos = new Set(CONTROLES.map((c) => c.codigo));
+  const situacoes = new Set(["atende", "parcial", "nao", "na"]);
+  const controles: Controles = {};
+  for (const [cod, v] of Object.entries((bruto ?? {}) as Record<string, { situacao?: unknown; descricao?: unknown }>)) {
+    if (!validos.has(cod) || typeof v !== "object" || !v) continue;
+    const situacao = situacoes.has(String(v.situacao)) ? (v.situacao as SituacaoControle) : null;
+    const descricao = typeof v.descricao === "string" ? v.descricao.trim().slice(0, 2000) : "";
+    if (situacao || descricao) controles[cod] = descricao ? { situacao, descricao } : { situacao };
+  }
+  await sistemas.atualizar(sistema.id, { controles });
+  revalidatePath(`/c/${cliente_id}`, "layout");
+  return { aviso: `Salvo às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.` };
+}
+
 // ------------------------------------------------------- gestão de operadores
 
 /** Cria a avaliação por questionário do operador e abre a tela para responder ou copiar o link. */
@@ -210,7 +236,8 @@ export async function importarPlanilha(f: FormData): Promise<RespostaImportacao>
   const r = await lerPlanilha(f);
   if ("erro" in r) return { erro: r.erro };
   const n = r.resumo.novos;
-  if (n.processos + n.sistemas + n.fornecedores + n.compartilhamentos === 0) return { erro: "Não há nada novo para importar." };
+  if (n.processos + n.sistemas + n.fornecedores + n.compartilhamentos + r.lote.controlesExistentes.length === 0)
+    return { erro: "Não há nada novo para importar." };
   await gravarLote(r.lote);
   revalidatePath(`/c/${r.cliente_id}`, "layout");
   return { resumo: r.resumo, importado: true };
