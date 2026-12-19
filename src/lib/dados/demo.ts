@@ -242,6 +242,28 @@ function criarBase(): BaseDemo {
       criado_em: haDias(3),
       respondida_em: null,
     },
+    {
+      id: "d3",
+      cliente_id: "c1",
+      fornecedor_id: "fo1",
+      modelo: "avaliacao-operador",
+      titulo: "Avaliação de operador — Clínica de medicina do trabalho",
+      respondente_nome: "Dr. Paulo Mendes",
+      respondente_email: "contato@clinica.example",
+      token: "demo-operador-clinica",
+      situacao: "respondida",
+      respostas: {
+        "opg-1": r("nao"), "opg-2": r("nao"), "opg-3": r("parcial", "Termo de confidencialidade só para médicos."), "opg-4": r("nao"),
+        "opi-1": r("sim"), "opi-2": r("nao", "Laboratório parceiro faz os exames complementares."), "opi-3": r("sim"), "opi-4": r("nao"),
+        "ops-1": r("parcial"), "ops-2": r("nao"), "ops-3": r("nao"), "ops-4": r("sim"), "ops-5": r("nao"), "ops-6": r("nao"),
+        "opn-1": r("nao"), "opn-2": r("nao"),
+        "opt-1": r("parcial"), "opt-2": r("sim"),
+      },
+      nota: null,
+      plano_gerado: false,
+      criado_em: haDias(25),
+      respondida_em: haDias(20),
+    },
   ];
 
   const semRisco = { risco_descricao: null, impacto: null, probabilidade: null, acao_controle: null, acao_prazo: null, acao_responsavel: null };
@@ -252,7 +274,7 @@ function criarBase(): BaseDemo {
   ];
   const fornecedores: Fornecedor[] = [
     { ...semRisco, id: "fo1", cliente_id: "c1", nome: "Clínica de medicina do trabalho", razao_social: null, cnpj: null, contrato: "CT-014", area: "Segurança do Trabalho", objeto: "Exames ocupacionais (PCMSO)", inicio: null, vigencia: "12 meses", renovacao: "Automática", criticidade: "Alta", tipos_dados: "Dados sensíveis (saúde)", comentarios: null, encarregado_nome: null, encarregado_email: null, qualificacao_tipo: null, qualificacao_data: null, qualificacao_resultado: null, risco_descricao: "Contrato sem cláusula de proteção de dados", impacto: 5, probabilidade: 3, acao_controle: "Assinar aditivo de proteção de dados", acao_prazo: dataEmDias(2), acao_responsavel: "Consultoria" },
-    { ...semRisco, id: "fo2", cliente_id: "c1", nome: "Contabilidade terceirizada", razao_social: null, cnpj: null, contrato: "CT-002", area: "Recursos Humanos", objeto: "Folha de pagamento e eSocial", inicio: null, vigencia: "Indeterminado", renovacao: null, criticidade: "Alta", tipos_dados: "Dados pessoais e sensíveis", comentarios: null, encarregado_nome: "Renata Alves", encarregado_email: "dpo@contabil.example", qualificacao_tipo: "Questionário", qualificacao_data: haDias(120).slice(0, 10), qualificacao_resultado: "Aprovado", impacto: 4, probabilidade: 1, risco_descricao: null, acao_controle: null, acao_prazo: null, acao_responsavel: null },
+    { ...semRisco, id: "fo2", cliente_id: "c1", nome: "Contabilidade terceirizada", razao_social: null, cnpj: null, contrato: "CT-002", area: "Recursos Humanos", objeto: "Folha de pagamento e eSocial", inicio: null, vigencia: "Indeterminado", renovacao: null, criticidade: "Alta", tipos_dados: "Dados pessoais e sensíveis", comentarios: null, encarregado_nome: "Renata Alves", encarregado_email: "dpo@contabil.example", qualificacao_tipo: "Questionário", qualificacao_data: haDias(120).slice(0, 10), qualificacao_resultado: "Aprovado", aditivo_enviado_em: haDias(150).slice(0, 10), aditivo_assinado_em: haDias(130).slice(0, 10), impacto: 4, probabilidade: 1, risco_descricao: null, acao_controle: null, acao_prazo: null, acao_responsavel: null },
   ];
   processos.find((x) => x.id === "p1")!.sistema_ids = ["si1", "si2"];
   processos.find((x) => x.id === "p1")!.fornecedor_ids = ["fo2"];

@@ -13,6 +13,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Visão geral do cliente** | Indicadores e *pontos de atenção* gerados automaticamente a partir do inventário: falta de DPO, retenção não definida, dado sensível com base legal fora do art. 11 etc. |
 | **Diagnósticos** | Questionário de maturidade com 31 itens em 8 áreas, cada um com fundamento legal. O cliente pode responder por um link sem login. Gera índice de maturidade, gráfico por área, lista de lacunas, relatório para imprimir/PDF e cria o plano de ação com um clique. |
 | **Registro das operações de tratamento (ROPA)** | Art. 37, em abas: **Operações de tratamento** (finalidade, hipótese legal do art. 7º ou do art. 11, operações do art. 5º, X, prazo e fundamento de conservação dos arts. 15 e 16, risco 5 × 5), **Uso compartilhado** (art. 5º, XVI), **Sistemas** e **Operadores** (art. 5º, VII, e art. 39, com o encarregado do operador). **Importa planilha de inventário em Excel** (.xlsx): reconhece colunas de modelos de mercado e grava com os termos da LGPD, com prévia e avisos antes de gravar e sem duplicar. Exporta CSV. |
+| **Gestão de operadores** | Arts. 39 e 42. Ficha do operador com **avaliação por questionário** (18 itens: governança, instruções, segurança, incidentes, direitos dos titulares), respondida pelo próprio operador por link público; resultado Aprovado (≥ 80%), Aprovado com ressalvas (60–79%) ou Reprovado; **reavaliação** a cada 12 meses para criticidade alta ou risco alto e 36 meses para os demais (reprovado: 90 dias); **minuta do aditivo de proteção de dados** em 12 cláusulas, pronta para imprimir, e controle das datas de envio e assinatura. Alertas na visão geral do cliente. |
 | **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
 | **Incidentes** | Registro com gravidade e prazo de 3 dias úteis para comunicar a ANPD (Res. CD/ANPD nº 15/2024). |
@@ -39,7 +40,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`). Quem já tinha rodado as anteriores executa só as novas.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.

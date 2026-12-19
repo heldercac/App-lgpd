@@ -3,11 +3,13 @@ import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/component
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
-import type { Processo } from "@/lib/tipos";
+import { fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
+import { situacaoOperador } from "@/lib/operadores";
+import type { Avaliacao, Fornecedor, Processo } from "@/lib/tipos";
 import { carregarCliente } from "./carregar";
 
 
-function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
+function pontosDeAtencao(processos: Processo[], temEncarregado: boolean, operadores: Fornecedor[], avaliacoes: Avaliacao[]) {
   const pontos: { texto: string; href?: string }[] = [];
   if (!temEncarregado) pontos.push({ texto: "Encarregado não nomeado. A identidade e o contato devem ser públicos (art. 41)." });
   if (processos.length === 0) pontos.push({ texto: "Nenhuma operação de tratamento registrada. Comece pelo RH, que concentra a maior parte dos dados pessoais.", href: "inventario/novo" });
@@ -19,17 +21,27 @@ function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
     if (p.transferencia_internacional && !p.compartilhamento)
       pontos.push({ texto: `“${p.nome}” tem transferência internacional sem o destinatário informado.`, href: `inventario/${p.id}` });
   }
+  for (const f of operadores) {
+    const s = situacaoOperador(f, avaliacoes);
+    const href = `inventario/fornecedores/${f.id}`;
+    const sensivel = processos.some((p) => p.dados_sensiveis && p.fornecedor_ids?.includes(f.id));
+    if (s.aditivo !== "assinado" && (sensivel || s.meses === 12))
+      pontos.push({ texto: `Operador “${f.nome}” sem aditivo de proteção de dados assinado (art. 39).`, href });
+    if (!s.emAndamento && diasAte(s.proxima) <= 0)
+      pontos.push({ texto: s.ultima ? `Operador “${f.nome}” com verificação vencida.` : `Operador “${f.nome}” nunca foi verificado.`, href });
+  }
   return pontos;
 }
 
 export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) {
   const cliente = await carregarCliente(params);
-  const [processos, solicitacoes, incidentes, acoes, avaliacoes] = await Promise.all([
+  const [processos, solicitacoes, incidentes, acoes, avaliacoes, operadores] = await Promise.all([
     listarProcessos(cliente.id),
     listarSolicitacoes(cliente.id),
     listarIncidentes(cliente.id),
     listarAcoes(cliente.id),
     listarAvaliacoes(cliente.id),
+    tabelaOperadores.listar(cliente.id),
   ]);
   const ultimoDiagnostico = avaliacoes.find((a) => a.situacao === "respondida" && a.modelo === "diagnostico-situacional");
   const modeloDiag = obterModelo("diagnostico-situacional")!;
@@ -39,7 +51,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   const concluidas = acoes.filter((a) => a.situacao === "concluida").length;
   const pct = acoes.length ? Math.round((concluidas / acoes.length) * 100) : 0;
   const proximasAcoes = acoes.filter((a) => a.situacao !== "concluida").slice(0, 5);
-  const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome);
+  const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome, operadores, avaliacoes);
   const base = `/c/${cliente.id}`;
 
   return (

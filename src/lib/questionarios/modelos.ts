@@ -27,6 +27,10 @@ export interface ModeloQuestionario {
   descricao: string;
   /** Área do plano de ação para onde vão as ações geradas */
   areaPlano: string;
+  /** Texto de orientação mostrado a quem responde pelo link */
+  orientacao?: string;
+  /** Avaliação de operador: aparece na ficha do operador, não em Diagnósticos */
+  deOperador?: boolean;
   areas: Area[];
 }
 
@@ -118,7 +122,69 @@ const diagnosticoSituacional: ModeloQuestionario = {
   ],
 };
 
-export const MODELOS: ModeloQuestionario[] = [diagnosticoSituacional];
+// Avaliação do operador (arts. 39, 42 e 46). Respondida pelo próprio operador, pelo link,
+// ou pela consultoria com base nos documentos que ele apresentar.
+const avaliacaoOperador: ModeloQuestionario = {
+  id: "avaliacao-operador",
+  nome: "Avaliação de operador",
+  descricao: "Verifica se o operador oferece garantias suficientes de proteção de dados antes de contratar e periodicamente.",
+  areaPlano: "Operadores",
+  deOperador: true,
+  orientacao:
+    "Este questionário foi enviado por um cliente que compartilha dados pessoais com a sua empresa. Responda com base na situação atual, não no que está planejado. Use “Em parte” quando a prática existe mas não está formalizada ou não cobre todos os casos, e registre na observação documentos ou certificações que comprovem a resposta.",
+  areas: [
+    {
+      id: "op-governanca",
+      nome: "Governança",
+      perguntas: [
+        { id: "opg-1", texto: "A empresa nomeou um encarregado pelo tratamento de dados pessoais, com contato publicado?", fundamento: "Art. 41", peso: 2, acao: "Solicitar ao operador a indicação do encarregado e o canal de contato." },
+        { id: "opg-2", texto: "Existe política interna de proteção de dados aprovada pela direção?", fundamento: "Art. 50", peso: 2, acao: "Solicitar ao operador a política interna de proteção de dados." },
+        { id: "opg-3", texto: "Os colaboradores que acessam dados pessoais recebem treinamento periódico e assinam compromisso de confidencialidade?", fundamento: "Arts. 46 e 50", peso: 2, acao: "Exigir do operador evidência de treinamento e termo de confidencialidade dos colaboradores." },
+        { id: "opg-4", texto: "A empresa mantém registro das operações de tratamento que realiza para os clientes?", fundamento: "Art. 37", peso: 3, acao: "Exigir do operador o registro das operações de tratamento realizadas em nome do cliente." },
+      ],
+    },
+    {
+      id: "op-instrucoes",
+      nome: "Tratamento conforme as instruções",
+      perguntas: [
+        { id: "opi-1", texto: "Os dados recebidos são usados apenas para executar o contrato, sem uso para finalidades próprias?", fundamento: "Art. 39", peso: 3, acao: "Incluir no contrato a proibição de uso dos dados para finalidade própria do operador." },
+        { id: "opi-2", texto: "A empresa só contrata suboperadores com autorização prévia do cliente e impõe a eles as mesmas obrigações?", fundamento: "Arts. 39 e 42", peso: 2, acao: "Exigir do operador a lista de suboperadores e a regra de autorização prévia." },
+        { id: "opi-3", texto: "A empresa informa se os dados são tratados ou armazenados fora do Brasil, e onde?", ajuda: "Inclui serviços de nuvem hospedados no exterior.", fundamento: "Art. 33", peso: 2, acao: "Levantar com o operador os países de armazenamento e o mecanismo de transferência internacional." },
+        { id: "opi-4", texto: "Ao fim do contrato, os dados são devolvidos ou eliminados, com confirmação por escrito?", fundamento: "Arts. 15 e 16", peso: 2, acao: "Incluir no contrato a devolução ou eliminação dos dados ao término, com declaração do operador." },
+      ],
+    },
+    {
+      id: "op-seguranca",
+      nome: "Segurança da informação",
+      perguntas: [
+        { id: "ops-1", texto: "O acesso aos dados é dado por perfil, conforme a função, e revisado periodicamente?", fundamento: "Art. 46", peso: 3, acao: "Solicitar ao operador a política de controle de acesso e a última revisão de perfis." },
+        { id: "ops-2", texto: "Sistemas e e-mail usam autenticação em dois fatores?", fundamento: "Art. 46", peso: 2, acao: "Exigir autenticação em dois fatores nos sistemas que tratam dados do cliente." },
+        { id: "ops-3", texto: "Os dados são criptografados no armazenamento e na transmissão?", fundamento: "Art. 46", peso: 2, acao: "Exigir criptografia em repouso e em trânsito para os dados do cliente." },
+        { id: "ops-4", texto: "Há cópias de segurança com restauração testada?", fundamento: "Art. 46", peso: 2, acao: "Solicitar ao operador evidência de backup e do último teste de restauração." },
+        { id: "ops-5", texto: "Os acessos aos dados ficam registrados (logs) e são guardados por tempo definido?", fundamento: "Arts. 37 e 46", peso: 1, acao: "Solicitar ao operador a política de registro e guarda de logs de acesso." },
+        { id: "ops-6", texto: "A empresa possui certificação ou relatório de auditoria independente de segurança?", ajuda: "Ex.: ISO 27001, ISO 27701, SOC 2. Informe na observação.", fundamento: "Arts. 46 e 50", peso: 1, acao: "Solicitar certificação ou relatório de auditoria; na falta, avaliar auditoria pelo cliente." },
+      ],
+    },
+    {
+      id: "op-incidentes",
+      nome: "Incidentes de segurança",
+      perguntas: [
+        { id: "opn-1", texto: "Existe procedimento escrito de resposta a incidentes de segurança?", fundamento: "Arts. 46 e 48", peso: 2, acao: "Solicitar ao operador o procedimento de resposta a incidentes." },
+        { id: "opn-2", texto: "A empresa comunica ao cliente, em prazo definido em contrato, qualquer incidente com os dados dele?", ajuda: "O cliente, como controlador, tem 3 dias úteis para comunicar à ANPD.", fundamento: "Art. 48; Res. CD/ANPD nº 15/2024", peso: 3, acao: "Fixar em contrato prazo curto para o operador comunicar incidentes ao cliente." },
+      ],
+    },
+    {
+      id: "op-titulares",
+      nome: "Direitos dos titulares",
+      perguntas: [
+        { id: "opt-1", texto: "A empresa encaminha ao cliente os requerimentos de titulares que receber e apoia a resposta?", fundamento: "Arts. 18 e 39", peso: 2, acao: "Incluir em contrato o dever do operador de encaminhar requerimentos e apoiar a resposta." },
+        { id: "opt-2", texto: "É possível localizar, corrigir e eliminar os dados de um titular específico quando o cliente pedir?", fundamento: "Art. 18", peso: 2, acao: "Confirmar com o operador como atende correção e eliminação de dados de um titular." },
+      ],
+    },
+  ],
+};
+
+export const MODELOS: ModeloQuestionario[] = [diagnosticoSituacional, avaliacaoOperador];
 
 export function obterModelo(id: string) {
   return MODELOS.find((m) => m.id === id);
@@ -182,4 +248,12 @@ export function faixaMaturidade(n: number | null) {
   if (n < 70) return { rotulo: "Em desenvolvimento", tom: "alerta" as const };
   if (n < 90) return { rotulo: "Estruturado", tom: "info" as const };
   return { rotulo: "Avançado", tom: "ok" as const };
+}
+
+/** Resultado da avaliação de operador a partir da nota. */
+export function resultadoOperador(n: number | null) {
+  if (n === null) return null;
+  if (n >= 80) return { rotulo: "Aprovado", tom: "ok" as const };
+  if (n >= 60) return { rotulo: "Aprovado com ressalvas", tom: "alerta" as const };
+  return { rotulo: "Reprovado", tom: "perigo" as const };
 }

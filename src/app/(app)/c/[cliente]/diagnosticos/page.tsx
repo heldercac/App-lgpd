@@ -10,7 +10,7 @@ export const metadata = { title: "Diagnósticos" };
 
 export default async function Diagnosticos({ params }: PageProps<"/c/[cliente]/diagnosticos">) {
   const cliente = await carregarCliente(params);
-  const avaliacoes = await listarAvaliacoes(cliente.id);
+  const avaliacoes = (await listarAvaliacoes(cliente.id)).filter((a) => !a.fornecedor_id);
 
   return (
     <>
@@ -24,7 +24,7 @@ export default async function Diagnosticos({ params }: PageProps<"/c/[cliente]/d
         <label className="block">
           <span className="legenda">Questionário</span>
           <select name="modelo" className="campo">
-            {MODELOS.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+            {MODELOS.filter((m) => !m.deOperador).map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
           </select>
         </label>
         <label className="block">

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AbasInventario, Pontuacao } from "@/componentes/inventario";
-import { Cabecalho, Etiqueta, Vazio, tomRisco } from "@/componentes/ui";
-import { formatarData } from "@/lib/lgpd";
+import { Cabecalho, Etiqueta, Prazo, Vazio, tomRisco } from "@/componentes/ui";
+import { listarAvaliacoes } from "@/lib/dados";
+import { diasAte, formatarData } from "@/lib/lgpd";
+import { situacaoOperador } from "@/lib/operadores";
 import { carregarCliente } from "../../carregar";
 import { carregarInventario } from "../dados";
 
@@ -12,16 +14,19 @@ const tomCriticidade = (c: string | null) => tomRisco((c ?? "").normalize("NFD")
 
 export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/inventario/fornecedores">) {
   const cliente = await carregarCliente(params);
-  const inv = await carregarInventario(cliente.id);
+  const [inv, avaliacoes] = await Promise.all([carregarInventario(cliente.id), listarAvaliacoes(cliente.id)]);
+  const situacoes = new Map(inv.fornecedores.map((f) => [f.id, situacaoOperador(f, avaliacoes)]));
   const base = `/c/${cliente.id}/inventario/fornecedores`;
   const usoPor = (id: string) => inv.processos.filter((p) => p.fornecedor_ids?.includes(id)).length;
-  const semQualificacao = inv.fornecedores.filter((f) => !f.qualificacao_data).length;
+  const sit = (id: string) => situacoes.get(id)!;
+  const vencidas = [...situacoes.values()].filter((s) => diasAte(s.proxima) <= 0).length;
+  const semAditivo = [...situacoes.values()].filter((s) => s.aditivo !== "assinado").length;
 
   return (
     <>
       <Cabecalho
         titulo="Registro das operações de tratamento"
-        descricao={`Operadores: quem trata dados pessoais em nome de ${cliente.nome} (art. 5º, VII, e art. 39).${semQualificacao ? ` ${semQualificacao} ainda sem verificação registrada.` : ""}`}
+        descricao={`Operadores: quem trata dados pessoais em nome de ${cliente.nome} (art. 5º, VII, e art. 39).${vencidas ? ` ${vencidas} com verificação vencida ou nunca feita.` : ""}${semAditivo ? ` ${semAditivo} sem aditivo assinado.` : ""}`}
         acoes={
           <Link href={`${base}/novo`} className="botao">
             <Plus size={15} /> Novo operador
@@ -39,8 +44,9 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
                 <th>Operador</th>
                 <th>Objeto</th>
                 <th>Criticidade</th>
-                <th>Encarregado</th>
-                <th>Verificação</th>
+                <th>Última verificação</th>
+                <th>Próxima</th>
+                <th>Aditivo</th>
                 <th className="text-right">Operações</th>
                 <th>Risco</th>
               </tr>
@@ -56,12 +62,24 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
                   </td>
                   <td className="max-w-[240px] text-tinta-2"><span className="line-clamp-2">{f.objeto ?? "—"}</span></td>
                   <td>{f.criticidade ? <Etiqueta tom={tomCriticidade(f.criticidade)}>{f.criticidade}</Etiqueta> : <span className="text-tinta-3">—</span>}</td>
-                  <td className="text-tinta-2">{f.encarregado_email ?? f.encarregado_nome ?? <span className="text-tinta-3">—</span>}</td>
                   <td className="whitespace-nowrap">
-                    {f.qualificacao_data ? (
-                      <span className="text-tinta-2">{f.qualificacao_resultado ?? "Feita"} · {formatarData(f.qualificacao_data)}</span>
+                    {sit(f.id).ultima ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Etiqueta tom={sit(f.id).ultima!.tom}>{sit(f.id).ultima!.resultado}</Etiqueta>
+                        <span className="text-[12.5px] text-tinta-3">{formatarData(sit(f.id).ultima!.data)}</span>
+                      </span>
                     ) : (
-                      <span className="text-alerta">Pendente</span>
+                      <span className="text-alerta">Nunca verificado</span>
+                    )}
+                  </td>
+                  <td>{sit(f.id).emAndamento ? <span className="text-tinta-2">Aguardando resposta</span> : <Prazo data={sit(f.id).proxima} />}</td>
+                  <td>
+                    {sit(f.id).aditivo === "assinado" ? (
+                      <Etiqueta tom="ok">Assinado</Etiqueta>
+                    ) : sit(f.id).aditivo === "enviado" ? (
+                      <Etiqueta tom="alerta">Enviado</Etiqueta>
+                    ) : (
+                      <Etiqueta tom="perigo">Pendente</Etiqueta>
                     )}
                   </td>
                   <td className="text-right font-mono text-tinta-2">{usoPor(f.id)}</td>

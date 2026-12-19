@@ -118,6 +118,9 @@ export interface Fornecedor extends AnaliseRisco {
   qualificacao_tipo: string | null;
   qualificacao_data: string | null;
   qualificacao_resultado: string | null;
+  /** Aditivo contratual de proteção de dados (art. 39) */
+  aditivo_enviado_em?: string | null;
+  aditivo_assinado_em?: string | null;
 }
 
 export type NovoCompartilhamento = Omit<Compartilhamento, "id">;
@@ -195,6 +198,8 @@ export interface Avaliacao {
   plano_gerado: boolean;
   criado_em: string;
   respondida_em: string | null;
+  /** Preenchido quando a avaliação é de um operador */
+  fornecedor_id?: string | null;
 }
 
-export type NovaAvaliacao = Pick<Avaliacao, "cliente_id" | "modelo" | "titulo" | "respondente_nome" | "respondente_email">;
+export type NovaAvaliacao = Pick<Avaliacao, "cliente_id" | "modelo" | "titulo" | "respondente_nome" | "respondente_email" | "fornecedor_id">;

@@ -2,7 +2,7 @@
 // Ações do registro das operações de tratamento (art. 37): sistemas, operadores, uso compartilhado e importação de planilha.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { listarProcessos, obterCliente } from "@/lib/dados";
+import { criarAvaliacao, listarProcessos, obterCliente } from "@/lib/dados";
 import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
 import { interpretarPlanilha, type ResumoImportacao } from "@/lib/inventario/importar-planilha";
 import { lerXlsx } from "@/lib/inventario/xlsx";
@@ -141,6 +141,36 @@ export async function excluirProcessoAcao(f: FormData) {
   if (!processos.some((p) => p.id === id)) throw new Error("Processo não encontrado.");
   await excluirProcesso(id);
   voltar(cliente_id, "");
+}
+
+// ------------------------------------------------------- gestão de operadores
+
+/** Cria a avaliação por questionário do operador e abre a tela para responder ou copiar o link. */
+export async function avaliarOperador(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  const operador = await doCliente(fornecedores.obter(texto(f, "id")), cliente_id);
+  const avaliacao = await criarAvaliacao({
+    cliente_id,
+    fornecedor_id: operador.id,
+    modelo: "avaliacao-operador",
+    titulo: `Avaliação de operador — ${operador.nome}`,
+    respondente_nome: operador.encarregado_nome,
+    respondente_email: operador.encarregado_email,
+  });
+  revalidatePath(`/c/${cliente_id}`, "layout");
+  redirect(`/c/${cliente_id}/diagnosticos/${avaliacao.id}`);
+}
+
+/** Registra as datas de envio e de assinatura do aditivo de proteção de dados. */
+export async function registrarAditivo(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  const operador = await doCliente(fornecedores.obter(texto(f, "id")), cliente_id);
+  await fornecedores.atualizar(operador.id, {
+    aditivo_enviado_em: opcional(f, "aditivo_enviado_em"),
+    aditivo_assinado_em: opcional(f, "aditivo_assinado_em"),
+  });
+  revalidatePath(`/c/${cliente_id}`, "layout");
+  redirect(`/c/${cliente_id}/inventario/fornecedores/${operador.id}`);
 }
 
 // ------------------------------------------------------------ importação

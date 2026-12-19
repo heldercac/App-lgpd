@@ -5,7 +5,8 @@ import { Questionario } from "@/componentes/questionario";
 import { Cabecalho, Etiqueta, Vazio } from "@/componentes/ui";
 import { obterAvaliacao } from "@/lib/dados";
 import { formatarData } from "@/lib/lgpd";
-import { ROTULO_RESPOSTA, calcularResultado, faixaMaturidade, obterModelo } from "@/lib/questionarios/modelos";
+import { ROTULO_RESPOSTA, calcularResultado, faixaMaturidade, obterModelo, resultadoOperador } from "@/lib/questionarios/modelos";
+import { fornecedores } from "@/lib/dados/inventario";
 import { gerarPlano, reabrir, salvarQuestionario } from "@/app/(app)/acoes-questionarios";
 import { carregarCliente } from "../../carregar";
 
@@ -24,7 +25,11 @@ export default async function Diagnostico({ params, searchParams }: PageProps<"/
   const respondida = avaliacao.situacao === "respondida";
   const modoResultado = respondida && ver !== "responder";
   const resultado = calcularResultado(modelo, avaliacao.respostas);
-  const faixa = faixaMaturidade(resultado.geral);
+  const operador = avaliacao.fornecedor_id ? await fornecedores.obter(avaliacao.fornecedor_id) : null;
+  const faixa = operador ? (resultadoOperador(resultado.geral) ?? faixaMaturidade(null)) : faixaMaturidade(resultado.geral);
+  const voltar = operador
+    ? { href: `/c/${cliente.id}/inventario/fornecedores/${operador.id}`, rotulo: operador.nome }
+    : { href: `/c/${cliente.id}/diagnosticos`, rotulo: "Diagnósticos" };
 
   return (
     <>
@@ -37,7 +42,7 @@ export default async function Diagnostico({ params, searchParams }: PageProps<"/
             {respondida && <> em {formatarData(avaliacao.respondida_em)}</>}
           </>
         }
-        voltar={{ href: `/c/${cliente.id}/diagnosticos`, rotulo: "Diagnósticos" }}
+        voltar={voltar}
         acoes={
           <div className="flex gap-2 print:hidden">
             {modoResultado ? (
@@ -59,7 +64,9 @@ export default async function Diagnostico({ params, searchParams }: PageProps<"/
       {!modoResultado ? (
         <>
           <p className="mb-6 max-w-3xl text-[13.5px] text-tinta-2 print:hidden">
-            Preencha aqui com o cliente ou envie o link para ele responder sozinho, sem precisar de login. As respostas aparecem nesta
+            {operador
+              ? "Envie o link para o operador responder sem login, ou preencha aqui com base nos documentos que ele apresentar."
+              : "Preencha aqui com o cliente ou envie o link para ele responder sozinho, sem precisar de login."} As respostas aparecem nesta
             tela. Link: <Link href={`/q/${avaliacao.token}`} target="_blank" className="link font-mono text-[12.5px]">/q/{avaliacao.token}</Link>
           </p>
           <Questionario
@@ -73,7 +80,7 @@ export default async function Diagnostico({ params, searchParams }: PageProps<"/
         <>
           <div className="mb-8 grid gap-8 lg:grid-cols-[260px_1fr]">
             <div className="painel flex flex-col justify-center p-5">
-              <div className="rotulo">Índice de maturidade</div>
+              <div className="rotulo">{operador ? "Nota da avaliação" : "Índice de maturidade"}</div>
               <div className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.03em]">{resultado.geral}%</div>
               <div className="mt-3"><Etiqueta tom={faixa.tom}>{faixa.rotulo}</Etiqueta></div>
               <p className="mt-4 text-[12.5px] leading-snug text-tinta-3">

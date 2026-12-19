@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { EstadoQuestionario } from "@/componentes/questionario";
 import * as dados from "@/lib/dados";
+import { fornecedores } from "@/lib/dados/inventario";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { limparRespostas } from "@/lib/questionarios/validar";
 
@@ -54,6 +55,8 @@ export async function gerarPlano(f: FormData) {
   if (!avaliacao || !modelo || avaliacao.plano_gerado) return;
 
   const { lacunas } = calcularResultado(modelo, avaliacao.respostas);
+  // Na avaliação de operador, a ação leva o nome dele para ficar claro no plano
+  const operador = avaliacao.fornecedor_id ? await fornecedores.obter(avaliacao.fornecedor_id) : null;
   const hoje = Date.now();
   // Prazo sugerido pela prioridade: obrigação legal em 30 dias, importante em 60, boa prática em 90
   const dias = { 3: 30, 2: 60, 1: 90 } as const;
@@ -61,8 +64,8 @@ export async function gerarPlano(f: FormData) {
     avaliacao.id,
     lacunas.map((l) => ({
       cliente_id: avaliacao.cliente_id,
-      titulo: l.pergunta.acao,
-      area: l.area.nome,
+      titulo: operador ? `${operador.nome}: ${l.pergunta.acao}` : l.pergunta.acao,
+      area: operador ? modelo.areaPlano : l.area.nome,
       prioridade: l.pergunta.peso === 3 ? "alta" : l.pergunta.peso === 2 ? "media" : "baixa",
       responsavel: null,
       prazo: new Date(hoje + dias[l.pergunta.peso] * 86_400_000).toISOString().slice(0, 10),

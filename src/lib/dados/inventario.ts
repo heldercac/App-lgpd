@@ -42,6 +42,16 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
       if (id) verificar(await sb.from(tabela).update(linha).eq("id", id));
       else verificar(await sb.from(tabela).insert(linha));
     },
+    /** Altera só os campos informados. */
+    async atualizar(id: string, campos: Partial<Omit<T, "id" | "cliente_id">>): Promise<void> {
+      if (MODO_DEMO) {
+        const r = memoria().find((x) => x.id === id);
+        if (r) Object.assign(r, campos);
+        return;
+      }
+      const sb = await criarClienteSupabase();
+      verificar(await sb.from(tabela).update(campos as Record<string, unknown>).eq("id", id));
+    },
     async excluir(id: string): Promise<void> {
       if (MODO_DEMO) {
         const lista = memoria();
