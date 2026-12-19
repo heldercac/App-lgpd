@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { Download, FileSignature, Plus } from "lucide-react";
+import { CalendarCheck, Download, FileSignature, Plus } from "lucide-react";
 import { Pontuacao } from "@/componentes/inventario";
 import { Cabecalho, Etiqueta, Indicador, Vazio } from "@/componentes/ui";
 import { formatarDataCurta } from "@/lib/lgpd";
 import { ROTULO_ORIGEM, SITUACOES, resumoRiscos, rotuloResposta, type ItemRisco, type SituacaoRisco } from "@/lib/riscos";
 import type { OrigemRisco } from "@/lib/tipos";
+import { revisoesRiscos } from "@/lib/dados/inventario";
+import { diaDe } from "@/lib/relatorio-mensal";
+import { ultimaRevisao } from "@/lib/revisao-riscos";
 import { carregarCliente } from "../carregar";
 import { carregarRiscos } from "./dados";
 import { MatrizRiscos } from "./matriz";
@@ -16,7 +19,9 @@ type Filtros = { vista?: string; celula?: string; situacao?: string; origem?: st
 export default async function MapaDeRiscos({ params, searchParams }: PageProps<"/c/[cliente]/riscos">) {
   const cliente = await carregarCliente(params);
   const sp = (await searchParams) as Filtros;
-  const todos = await carregarRiscos(cliente.id);
+  const [todos, revisoes] = await Promise.all([carregarRiscos(cliente.id), revisoesRiscos.listar(cliente.id)]);
+  const ultimaRev = ultimaRevisao(revisoes);
+  const revisaoVencida = ultimaRev ? ultimaRev.proxima_em < diaDe(new Date()) : todos.length > 0;
   const base = `/c/${cliente.id}/riscos`;
   const residual = sp.vista === "residual";
   const r = resumoRiscos(todos);
@@ -52,6 +57,9 @@ export default async function MapaDeRiscos({ params, searchParams }: PageProps<"
             <a href={`${base}/xlsx`} className="botao-secundario">
               <Download size={14} /> Excel
             </a>
+            <Link href={`${base}/revisoes`} className="botao-secundario">
+              <CalendarCheck size={14} /> Revisões
+            </Link>
             <Link href={`${base}/diretoria`} className="botao-secundario">
               <FileSignature size={14} /> Relatório à diretoria
             </Link>
@@ -61,6 +69,20 @@ export default async function MapaDeRiscos({ params, searchParams }: PageProps<"
           </>
         }
       />
+
+      <p className={`-mt-2 mb-4 text-[13px] ${revisaoVencida ? "text-alerta" : "text-tinta-2"}`}>
+        {ultimaRev ? (
+          <>
+            Última revisão em {formatarDataCurta(`${ultimaRev.realizada_em}T12:00:00`)} · próxima em {formatarDataCurta(`${ultimaRev.proxima_em}T12:00:00`)}
+            {revisaoVencida && " (vencida)"} ·{" "}
+          </>
+        ) : (
+          todos.length > 0 && <>Nenhuma revisão periódica registrada · </>
+        )}
+        {todos.length > 0 && (
+          <Link href={`${base}/revisoes/nova`} className="underline">registrar revisão</Link>
+        )}
+      </p>
 
       <div className="painel mb-8 grid grid-cols-2 gap-y-4 px-5 py-4 md:grid-cols-5">
         <Indicador valor={r.total} rotulo="Riscos analisados" />

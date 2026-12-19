@@ -306,3 +306,37 @@ export interface RelatorioMensal {
   emitido_por: string | null;
   atualizado_em: string;
 }
+
+// ------------------------------------------------ revisão periódica do mapa de riscos
+
+/** Retrato de um risco no momento da revisão, para comparar com a revisão seguinte. */
+export interface RiscoRetratado {
+  chave: string;
+  titulo: string;
+  origem: OrigemRisco;
+  pontos: number | null;
+  nivel: Risco | null;
+  residualPontos: number | null;
+  residualNivel: Risco | null;
+  situacao: string;
+}
+
+export interface RevisaoRiscos {
+  id: string;
+  cliente_id: string;
+  /** AAAA-MM-DD */
+  realizada_em: string;
+  participantes: string | null;
+  /** mudanças no período que afetam os riscos */
+  contexto: string | null;
+  conclusoes: string | null;
+  /** propostas de ação, uma por linha */
+  propostas: string | null;
+  acao_ids: string[];
+  apresentada_diretoria_em: string | null;
+  proxima_em: string;
+  resumo: { total: number; altos: number; medios: number; semTratamento: number; aguardando: number; vencidas: number; residualAcimaDeBaixo: number };
+  riscos: RiscoRetratado[];
+  registrado_por: string | null;
+  criado_em: string;
+}

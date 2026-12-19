@@ -1,9 +1,9 @@
 // Reavaliações periódicas do programa de governança (art. 50, § 2º, I, h: monitoramento contínuo
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
-import type { Avaliacao, Documento, Fornecedor, Processo } from "./tipos";
+import type { Avaliacao, Documento, Fornecedor, Processo, RevisaoRiscos } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -11,6 +11,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   documento: { rotulo: "Documento", regra: "Data de revisão definida na aprovação" },
   diagnostico: { rotulo: "Diagnóstico", regra: "12 meses após o último diagnóstico respondido" },
   registro: { rotulo: "Registro das operações", regra: "Cada operação revisada pelo menos a cada 12 meses" },
+  riscos: { rotulo: "Mapa de riscos", regra: "Revisão semestral, com propostas em até 30 dias" },
 };
 
 export const SITUACOES_REAVALIACAO: Record<SituacaoReavaliacao, { rotulo: string; tom: "perigo" | "alerta" | "info" | "ok" }> = {
@@ -38,6 +39,7 @@ export interface FontesReavaliacao {
   documentos: Documento[];
   avaliacoes: Avaliacao[];
   processos: Processo[];
+  revisoesRiscos?: RevisaoRiscos[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -122,6 +124,16 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       situacao: situacao(primeira.data),
       href: n > 1 || !vencidas.length ? "inventario" : `inventario/${primeira.p.id}`,
     });
+  }
+
+  // Mapa de riscos: próxima revisão marcada na última; sem revisão e com riscos analisados, pendente desde já
+  if (f.revisoesRiscos) {
+    const ultima = [...f.revisoesRiscos].sort((a, b) => b.realizada_em.localeCompare(a.realizada_em))[0];
+    const temRiscos = f.processos.some((p) => p.impacto) || f.fornecedores.some((o) => o.impacto);
+    if (ultima)
+      r.push({ tipo: "riscos", cliente_id: f.cliente_id, data: ultima.proxima_em, titulo: "Revisão do mapa de riscos", detalhe: `Última em ${br(ultima.realizada_em)}`, situacao: situacao(ultima.proxima_em), href: "riscos/revisoes" });
+    else if (temRiscos)
+      r.push({ tipo: "riscos", cliente_id: f.cliente_id, data: hoje, titulo: "Revisão do mapa de riscos", detalhe: "Nenhuma revisão registrada", situacao: "vencida", href: "riscos/revisoes" });
   }
 
   return r.sort((a, b) => a.data.localeCompare(b.data));

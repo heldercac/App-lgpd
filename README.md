@@ -22,6 +22,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Incidentes e não conformidades** | Arts. 48 e 50. Relato por qualquer pessoa (inclusive anônimo) pelo portal, triagem do encarregado (incidente, não conformidade ou não aplicável) e tratamento em **6 fases**. Incidente: identificação, análise, contenção, recuperação, comunicação e lições aprendidas, com a **avaliação de risco ou dano relevante** do art. 5º da Res. CD/ANPD nº 15/2024, contagem dos 3 dias úteis e **minutas** da comunicação à ANPD e do comunicado aos titulares. Não conformidade: relato, classificação, ação imediata (48 h), investigação com 5 porquês (7 dias), ação corretiva (30 dias) e avaliação de eficácia (30 dias); não eficaz volta para a ação corretiva. Ações corretivas e de melhoria vão para o plano de ação. Relatório completo para imprimir, guardado por 5 anos (art. 10). |
 | **Relatório do encarregado** | Art. 41, § 2º, e art. 50. Prestação de contas mensal à alta administração, montada com os dados do próprio sistema: resumo, pontos de atenção, requerimentos de titulares (recebidos, respondidos no prazo, tempo médio), incidentes e não conformidades, plano de ação (concluídas e atrasadas), riscos e decisões da diretoria, documentos, operadores, registro das operações e prazos dos próximos 30 dias. Campos de análise do encarregado e próximos passos, marcação de emitido, impressão e download em Word. |
 | **Reavaliações** | Art. 50, § 2º, I, h. Tela única, com todos os clientes ativos, das verificações periódicas: operadores (12 ou 36 meses, 90 dias se reprovado), revisão de documentos, diagnóstico de maturidade (12 meses) e registro das operações (cada operação revisada a cada 12 meses). Situação vencida, aguardando resposta, próxima ou em dia; filtros por tipo, cliente e janela (30 a 180 dias). O Painel mostra as vencidas e as dos próximos 60 dias, e a visão geral do cliente avisa do diagnóstico e do registro vencidos. Os prazos são regras do programa, não da lei (`src/lib/reavaliacoes.ts`). |
+| **Revisão do mapa de riscos** | Art. 50, § 2º, I, d e h. Registro da reunião semestral de revisão dos riscos (regra do programa: semestral, com propostas em até 30 dias). Guarda o retrato do mapa na data e compara com a revisão anterior (riscos novos, que pioraram, que melhoraram e que saíram), lista as ocorrências do período, registra participantes, mudanças no período, conclusões, propostas (enviadas ao plano com prazo de 30 dias) e a data de apresentação à diretoria. Ata para imprimir com assinaturas, tabela de evolução entre revisões e alerta de revisão vencida no mapa, na visão geral, nas reavaliações e no relatório do encarregado. |
 | **Plano de ação** | Ações com responsável, prazo e prioridade. A situação muda direto na lista. |
 
 ## Tecnologia
@@ -45,7 +46,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`). Quem já tinha rodado as anteriores executa só as novas.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`, `0010_revisoes_riscos.sql`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
@@ -102,6 +103,7 @@ aparecem nas telas. Nomes de marca de outras ferramentas não são usados.
 | Lições aprendidas | — (termo de método) | Pós-incidente |
 | Relatório do encarregado | — (prática do programa; atividades do art. 41, § 2º) | Relatório mensal do DPO |
 | Reavaliações (avaliações periódicas) | Art. 50, § 2º, I, h | Revisões periódicas, recertificação |
+| Revisão do mapa de riscos | Art. 50, § 2º, I, d e h | Gestão de riscos semestral, análise crítica de riscos |
 | Mapa de riscos (riscos à privacidade) | Art. 50, § 2º, I, d | Mapa de riscos, matriz de riscos |
 | Programa de governança em privacidade | Art. 50, § 2º | Manual do sistema de gestão LGPD |
 | Acordo / termo de confidencialidade | Arts. 46 e 47 | NDA, acordo de não divulgação |

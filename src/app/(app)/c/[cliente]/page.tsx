@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/componentes/ui";
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
-import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
-import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
+import { ROTULOS, baseLegalDeSensivel, diasAte, formatarData } from "@/lib/lgpd";
+import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores, revisoesRiscos } from "@/lib/dados/inventario";
 import { situacaoOperador } from "@/lib/operadores";
 import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
 import { prazoComunicacao } from "@/lib/ocorrencias";
@@ -68,10 +68,19 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
   if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
   // registro das operações e diagnóstico (operadores e documentos já entram nos pontos acima)
-  for (const r of reavaliacoesDoCliente({ cliente_id: cliente.id, fornecedores: [], documentos: [], avaliacoes, processos }, diaDe(new Date()))) {
-    if (r.situacao !== "vencida") continue;
+  const revisoes = await revisoesRiscos.listar(cliente.id);
+  const revisaoMapa = { cliente_id: cliente.id, fornecedores: operadores, documentos: [], avaliacoes, processos, revisoesRiscos: revisoes };
+  for (const r of reavaliacoesDoCliente(revisaoMapa, diaDe(new Date()))) {
+    if (r.situacao !== "vencida" || r.tipo === "operador" || r.tipo === "documento") continue;
     pontos.push({
-      texto: r.tipo === "diagnostico" ? "Diagnóstico de maturidade com mais de 12 meses: refaça para medir a evolução." : `Registro das operações: ${r.titulo} sem revisão há mais de 12 meses.`,
+      texto:
+        r.tipo === "diagnostico"
+          ? "Diagnóstico de maturidade com mais de 12 meses: refaça para medir a evolução."
+          : r.tipo === "riscos"
+            ? r.detalhe === "Nenhuma revisão registrada"
+              ? "Mapa de riscos sem revisão periódica registrada (semestral)."
+              : `Revisão semestral do mapa de riscos vencida desde ${formatarData(`${r.data}T12:00:00`)}.`
+            : `Registro das operações: ${r.titulo} sem revisão há mais de 12 meses.`,
       href: r.href,
     });
   }

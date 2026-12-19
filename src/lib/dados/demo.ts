@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado } from "../tipos";
 import { modeloDocumento } from "../documentos/modelos";
 
 const dia = 86_400_000;
@@ -22,6 +22,7 @@ export interface BaseDemo {
   documentos: Documento[];
   riscos: TratamentoRisco[];
   relatorios_mensais: RelatorioMensal[];
+  revisoes_riscos: RevisaoRiscos[];
   protocolo: number;
 }
 
@@ -436,7 +437,41 @@ function criarBase(): BaseDemo {
     tr({ id: "r4", origem: "avulso", titulo: "Câmeras de CFTV com visão parcial do refeitório", area: "Portaria", risco_descricao: "Captação de imagem em área de descanso", impacto: 3, probabilidade: 3, resposta: "aceitar", justificativa: "Cobertura necessária para a saída de emergência.", decisao: "aceito", decidido_por: "Ricardo Alves — Diretor", decidido_em: haDias(30).slice(0, 10) }),
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], protocolo: 45 };
+  // Revisão semestral do mapa de riscos feita há cerca de 7 meses (a próxima já venceu)
+  const rr = (chave: string, titulo: string, origem: RiscoRetratado["origem"], pontos: number, residual: number | null, situacao: string): RiscoRetratado => {
+    const nv = (n: number | null) => (n === null ? null : n >= 15 ? "alto" : n >= 7 ? "medio" : "baixo");
+    return { chave, titulo, origem, pontos, nivel: nv(pontos), residualPontos: residual, residualNivel: nv(residual), situacao };
+  };
+  const realizada = haDias(200).slice(0, 10);
+  const proxima = new Date(`${realizada}T12:00:00Z`);
+  proxima.setUTCMonth(proxima.getUTCMonth() + 6);
+  const revisoes_riscos: RevisaoRiscos[] = [
+    {
+      id: "rv1",
+      cliente_id: "c1",
+      realizada_em: realizada,
+      participantes: "Mariana Couto (encarregado), Ricardo Alves (diretoria), Juliana (RH), TI interna",
+      contexto: "Implantação do registro das operações no RH e na Segurança do Trabalho.",
+      conclusoes: "Riscos altos concentrados em documentos físicos e em envio de dados por e-mail. Diretoria aceitou o risco das câmeras do refeitório.",
+      propostas: "Guardar ASOs em armário com chave\nRevisar permissões da pasta do RH",
+      acao_ids: [],
+      apresentada_diretoria_em: realizada,
+      proxima_em: proxima.toISOString().slice(0, 10),
+      resumo: { total: 6, altos: 4, medios: 2, semTratamento: 3, aguardando: 0, vencidas: 0, residualAcimaDeBaixo: 2 },
+      riscos: [
+        rr("compartilhamento-co1", "Uso compartilhado com Contabilidade terceirizada", "compartilhamento", 20, null, "sem_tratamento"),
+        rr("fornecedor-fo1", "Clínica de medicina do trabalho", "fornecedor", 15, null, "sem_tratamento"),
+        rr("processo-p2", "Exames ocupacionais (ASO)", "processo", 15, null, "sem_tratamento"),
+        rr("avulso-x1", "Pendrives sem controle na expedição", "avulso", 16, 4, "controlado"),
+        rr("sistema-si2", "Servidor de arquivos do RH", "sistema", 12, 8, "em_tratamento"),
+        rr("avulso-r4", "Câmeras de CFTV com visão parcial do refeitório", "avulso", 9, 9, "aceito"),
+      ],
+      registrado_por: "Consultor (demonstração)",
+      criado_em: haDias(200),
+    },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

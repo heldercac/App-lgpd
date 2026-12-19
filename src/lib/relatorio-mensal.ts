@@ -5,7 +5,7 @@ import { faseAtual, proximoPrazo, prazoComunicacao, ROTULO_TIPO } from "./ocorre
 import { situacaoOperador, verificacoesDoOperador } from "./operadores";
 import { calcularResultado, obterModelo } from "./questionarios/modelos";
 import { resumoRiscos, type ItemRisco } from "./riscos";
-import type { Acao, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, Solicitacao } from "./tipos";
+import type { Acao, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
 
 export interface FontesRelatorio {
   processos: Processo[];
@@ -16,6 +16,7 @@ export interface FontesRelatorio {
   fornecedores: Fornecedor[];
   documentos: Documento[];
   riscos: ItemRisco[];
+  revisoesRiscos?: RevisaoRiscos[];
 }
 
 // ------------------------------------------------------------------ datas
@@ -110,6 +111,9 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
   // Riscos (situação atual) e decisões da diretoria no mês
   const riscos = resumoRiscos(f.riscos);
   const decisoes = f.riscos.filter((i) => i.tratamento?.decisao && noMes(i.tratamento.decidido_em));
+  const revisoes = [...(f.revisoesRiscos ?? [])].sort((a, b) => b.realizada_em.localeCompare(a.realizada_em));
+  const revisaoNoMes = revisoes.find((x) => noMes(x.realizada_em)) ?? null;
+  const ultimaRevisao = revisoes.find((x) => x.realizada_em <= fim) ?? null;
 
   // Próximos 30 dias
   const limite = diaDe(new Date(agora.getTime() + 30 * 86_400_000));
@@ -138,7 +142,7 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
     documentos: { aprovados, revisaoVencida, emRevisao, temPolitica, total: f.documentos.length },
     operadores: { total: f.fornecedores.length, verificados, reavaliacaoVencida: reavaliacaoVencida.map(({ o, s }) => ({ nome: o.nome, proxima: s.proxima })), aditivosAssinados, aditivosPendentes },
     registro: { total: f.processos.length, atualizados, sensiveis },
-    riscos: { ...riscos, decisoes },
+    riscos: { ...riscos, decisoes, revisaoNoMes, ultimaRevisao, revisaoVencida: ultimaRevisao ? ultimaRevisao.proxima_em < hoje : riscos.total > 0 },
     proximos,
   };
 }
@@ -154,6 +158,7 @@ export function alertas(r: Relatorio): string[] {
   if (r.ocorrencias.vencidas.length) a.push(`${n(r.ocorrencias.vencidas.length, "ocorrência com fase vencida", "ocorrências com fase vencida")}.`);
   if (r.ocorrencias.aClassificar.length) a.push(`${n(r.ocorrencias.aClassificar.length, "relato aguardando", "relatos aguardando")} classificação do encarregado.`);
   if (r.riscos.semTratamento) a.push(`${n(r.riscos.semTratamento, "risco médio ou alto sem tratamento", "riscos médios ou altos sem tratamento")}.`);
+  if (r.riscos.revisaoVencida) a.push(r.riscos.ultimaRevisao ? `Revisão semestral do mapa de riscos vencida desde ${br(r.riscos.ultimaRevisao.proxima_em)}.` : "Mapa de riscos sem revisão periódica registrada.");
   if (r.riscos.aguardando) a.push(`${n(r.riscos.aguardando, "risco aguarda", "riscos aguardam")} decisão da diretoria.`);
   if (!r.documentos.temPolitica) a.push("Sem política de privacidade aprovada.");
   if (r.documentos.revisaoVencida.length) a.push(`${n(r.documentos.revisaoVencida.length, "documento com revisão vencida", "documentos com revisão vencida")}.`);
@@ -240,6 +245,13 @@ export function textoRelatorio(r: Relatorio, cliente: Pick<Cliente, "razao_socia
   add("## Riscos à privacidade");
   add(
     `${pl(r.riscos.total, "risco analisado", "riscos analisados")}: ${r.riscos.altos} com risco inerente alto, ${r.riscos.semTratamento} sem tratamento e ${r.riscos.aguardando} aguardando decisão da diretoria (${situacao(r.hoje)}).`,
+  );
+  add(
+    r.riscos.revisaoNoMes
+      ? `Revisão do mapa realizada em ${br(r.riscos.revisaoNoMes.realizada_em)}${r.riscos.revisaoNoMes.conclusoes ? `: ${limpo(r.riscos.revisaoNoMes.conclusoes)}` : "."}`
+      : r.riscos.ultimaRevisao
+        ? `Última revisão do mapa em ${br(r.riscos.ultimaRevisao.realizada_em)}; próxima prevista para ${br(r.riscos.ultimaRevisao.proxima_em)}.`
+        : "Nenhuma revisão periódica do mapa registrada.",
   );
   if (r.riscos.decisoes.length)
     add("### Decisões da diretoria no mês", lista(r.riscos.decisoes.map((i) => `${limpo(i.titulo)} · ${i.tratamento!.decisao === "aceito" ? "risco aceito" : "aceite recusado"}`), ""));
