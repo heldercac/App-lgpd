@@ -4,10 +4,10 @@ import "server-only";
 import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";
 import type { Controles } from "../controles";
-import type { Compartilhamento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
+import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema } from "../tipos";
 import { baseDemo, type BaseDemo } from "./demo";
 
-type Tabela = "sistemas" | "fornecedores" | "compartilhamentos";
+type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos";
 type Registro = { id: string; cliente_id: string };
 
 function verificar<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -43,6 +43,16 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
       if (id) verificar(await sb.from(tabela).update(linha).eq("id", id));
       else verificar(await sb.from(tabela).insert(linha));
     },
+    /** Cria e devolve o registro com o id gerado. */
+    async criar(dados: Omit<T, "id">): Promise<T> {
+      if (MODO_DEMO) {
+        const novo = { ...dados, id: crypto.randomUUID() } as T;
+        memoria().push(novo);
+        return novo;
+      }
+      const sb = await criarClienteSupabase();
+      return verificar(await sb.from(tabela).insert(dados as Record<string, unknown>).select("*").single()) as T;
+    },
     /** Altera só os campos informados. */
     async atualizar(id: string, campos: Partial<Omit<T, "id" | "cliente_id">>): Promise<void> {
       if (MODO_DEMO) {
@@ -69,6 +79,7 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
 export const sistemas = tabelaDoCliente<Sistema>("sistemas", "nome");
 export const fornecedores = tabelaDoCliente<Fornecedor>("fornecedores", "nome");
 export const compartilhamentos = tabelaDoCliente<Compartilhamento>("compartilhamentos", "destino");
+export const documentos = tabelaDoCliente<Documento>("documentos", "titulo");
 
 export async function excluirProcesso(id: string) {
   if (MODO_DEMO) {

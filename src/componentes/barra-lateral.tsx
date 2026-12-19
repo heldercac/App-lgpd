@@ -13,6 +13,7 @@ import {
   ListChecks,
   LogOut,
   SquareGanttChart,
+  FileText,
 } from "lucide-react";
 import type { ComponentType } from "react";
 
@@ -59,6 +60,7 @@ const SECOES = [
   { trecho: "", rotulo: "Visão geral", icone: LayoutList },
   { trecho: "/diagnosticos", rotulo: "Diagnósticos", icone: ClipboardCheck },
   { trecho: "/inventario", rotulo: "Registro das operações", icone: FileStack },
+  { trecho: "/documentos", rotulo: "Documentos", icone: FileText },
   { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
   { trecho: "/incidentes", rotulo: "Incidentes de segurança", icone: AlertTriangle },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },

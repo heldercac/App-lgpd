@@ -1,6 +1,7 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Fornecedor, Incidente, Processo, Sistema, Solicitacao } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao } from "../tipos";
+import { modeloDocumento } from "../documentos/modelos";
 
 const dia = 86_400_000;
 const agora = () => Date.now();
@@ -18,6 +19,7 @@ export interface BaseDemo {
   sistemas: Sistema[];
   fornecedores: Fornecedor[];
   compartilhamentos: Compartilhamento[];
+  documentos: Documento[];
   protocolo: number;
 }
 
@@ -298,7 +300,36 @@ function criarBase(): BaseDemo {
     { ...semRisco, id: "co2", cliente_id: "c1", processo_id: "p2", origem: "Segurança do Trabalho", destino: "Clínica de medicina do trabalho", dados: "Nome, CPF, função, riscos ocupacionais", dados_sensiveis: true, meio: "Eletrônico", volume: "< 6", frequencia: "Sob demanda", metodo: "Sistema (CRM, ERP, ITSM)", internacional: false, observacoes: null },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, protocolo: 45 };
+  // Biblioteca de documentos: política aprovada há mais de um ano (revisão vencida) e um termo em rascunho
+  const c1 = clientes.find((c) => c.id === "c1")!;
+  const gerar = (modelo: string, p: Record<string, string>) =>
+    modeloDocumento(modelo)!.gerar({
+      cliente: c1,
+      p,
+      processos: processos.filter((x) => x.cliente_id === "c1"),
+      compartilhamentos: compartilhamentos.filter((x) => x.cliente_id === "c1"),
+      fornecedores: fornecedores.filter((x) => x.cliente_id === "c1"),
+      sistemas: sistemas.filter((x) => x.cliente_id === "c1"),
+      portal: `/portal/${c1.slug}`,
+    });
+  const pPolitica = { endereco: "Av. das Indústrias, 1500, Distrito Industrial, Contagem/MG, 32000-000", site: "" };
+  const politica = gerar("politica-privacidade", pPolitica);
+  const pTermo = { endereco: pPolitica.endereco, cidade: "Contagem/MG" };
+  const documentos: Documento[] = [
+    {
+      id: "doc1", cliente_id: "c1", modelo: "politica-privacidade", titulo: "Política de privacidade", codigo: "POL-01", parametros: pPolitica,
+      conteudo: politica, situacao: "aprovado", versao: 1, aprovado_em: haDias(400), aprovado_por: "Ricardo Alves — Diretor", proxima_revisao: dataEmDias(-35),
+      versoes: [{ versao: 1, aprovado_em: haDias(400), aprovado_por: "Ricardo Alves — Diretor", alteracoes: "Emissão inicial.", conteudo: politica }],
+      criado_em: haDias(410), atualizado_em: haDias(400),
+    },
+    {
+      id: "doc2", cliente_id: "c1", modelo: "confidencialidade-colaborador", titulo: "Termo de confidencialidade – colaborador", codigo: null, parametros: pTermo,
+      conteudo: gerar("confidencialidade-colaborador", pTermo), situacao: "rascunho", versao: 0, aprovado_em: null, aprovado_por: null, proxima_revisao: null,
+      versoes: [], criado_em: haDias(3), atualizado_em: haDias(3),
+    },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

@@ -3,13 +3,13 @@ import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/component
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
-import { fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
+import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
 import { situacaoOperador } from "@/lib/operadores";
-import type { Avaliacao, Fornecedor, Processo } from "@/lib/tipos";
+import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
 import { carregarCliente } from "./carregar";
 
 
-function pontosDeAtencao(processos: Processo[], temEncarregado: boolean, operadores: Fornecedor[], avaliacoes: Avaliacao[]) {
+function pontosDeAtencao(processos: Processo[], temEncarregado: boolean, operadores: Fornecedor[], avaliacoes: Avaliacao[], docs: Documento[]) {
   const pontos: { texto: string; href?: string }[] = [];
   if (!temEncarregado) pontos.push({ texto: "Encarregado não nomeado. A identidade e o contato devem ser públicos (art. 41)." });
   if (processos.length === 0) pontos.push({ texto: "Nenhuma operação de tratamento registrada. Comece pelo RH, que concentra a maior parte dos dados pessoais.", href: "inventario/novo" });
@@ -30,6 +30,12 @@ function pontosDeAtencao(processos: Processo[], temEncarregado: boolean, operado
     if (!s.emAndamento && diasAte(s.proxima) <= 0)
       pontos.push({ texto: s.ultima ? `Operador “${f.nome}” com verificação vencida.` : `Operador “${f.nome}” nunca foi verificado.`, href });
   }
+  if (processos.length > 0 && !docs.some((d) => d.modelo === "politica-privacidade" && d.versao > 0))
+    pontos.push({ texto: "Sem política de privacidade aprovada. O titular tem direito a informações claras sobre o tratamento (art. 9º).", href: "documentos" });
+  const hoje = new Date().toISOString().slice(0, 10);
+  for (const d of docs)
+    if (d.proxima_revisao && d.proxima_revisao < hoje)
+      pontos.push({ texto: `Documento “${d.titulo}” com revisão vencida.`, href: `documentos/${d.id}` });
   return pontos;
 }
 
@@ -43,6 +49,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
     listarAvaliacoes(cliente.id),
     tabelaOperadores.listar(cliente.id),
   ]);
+  const docs = await tabelaDocumentos.listar(cliente.id);
   const ultimoDiagnostico = avaliacoes.find((a) => a.situacao === "respondida" && a.modelo === "diagnostico-situacional");
   const modeloDiag = obterModelo("diagnostico-situacional")!;
   const maturidade = ultimoDiagnostico ? calcularResultado(modeloDiag, ultimoDiagnostico.respostas).geral : null;
@@ -51,7 +58,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   const concluidas = acoes.filter((a) => a.situacao === "concluida").length;
   const pct = acoes.length ? Math.round((concluidas / acoes.length) * 100) : 0;
   const proximasAcoes = acoes.filter((a) => a.situacao !== "concluida").slice(0, 5);
-  const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome, operadores, avaliacoes);
+  const pontos = pontosDeAtencao(processos, !!cliente.encarregado_nome, operadores, avaliacoes, docs);
   const base = `/c/${cliente.id}`;
 
   return (

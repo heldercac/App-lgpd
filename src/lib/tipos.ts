@@ -207,3 +207,36 @@ export interface Avaliacao {
 }
 
 export type NovaAvaliacao = Pick<Avaliacao, "cliente_id" | "modelo" | "titulo" | "respondente_nome" | "respondente_email" | "fornecedor_id">;
+
+// ------------------------------------------------------------ biblioteca de documentos
+
+export type SituacaoDocumento = "rascunho" | "em_revisao" | "aprovado";
+
+export interface VersaoDocumento {
+  versao: number;
+  aprovado_em: string;
+  aprovado_por: string;
+  alteracoes: string | null;
+  conteudo: string;
+}
+
+export interface Documento {
+  id: string;
+  cliente_id: string;
+  /** id do modelo em lib/documentos/modelos.ts (ou "livre") */
+  modelo: string;
+  titulo: string;
+  /** código interno de controle do cliente, ex.: POL-01 */
+  codigo: string | null;
+  parametros: Record<string, string>;
+  conteudo: string;
+  situacao: SituacaoDocumento;
+  /** última versão aprovada (0 = nunca aprovado) */
+  versao: number;
+  aprovado_em: string | null;
+  aprovado_por: string | null;
+  proxima_revisao: string | null;
+  versoes: VersaoDocumento[];
+  criado_em: string;
+  atualizado_em: string;
+}
