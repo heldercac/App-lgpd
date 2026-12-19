@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { clienteDoPortal } from "@/lib/dados";
 import { FormularioPortal } from "./formulario";
@@ -24,6 +25,10 @@ export default async function Portal({ params }: PageProps<"/portal/[slug]">) {
         <div className="painel p-5">
           <FormularioPortal slug={slug} />
         </div>
+        <p className="mt-6 text-[13px] text-tinta-3">
+          Viu algum problema com dados pessoais na {empresa.nome}?{" "}
+          <Link href={`/portal/${slug}/relato`} className="link">Relate aqui</Link>.
+        </p>
         {empresa.encarregado_email && (
           <p className="mt-6 text-[13px] text-tinta-3">
             Encarregado pelo tratamento de dados: {empresa.encarregado_nome ?? "—"} ·{" "}

@@ -163,6 +163,23 @@ export interface Incidente {
   situacao: SituacaoIncidente;
   comunicado_anpd: boolean;
   comunicado_titulares: boolean;
+  // Tratamento em 6 fases (lib/ocorrencias.ts)
+  /** null = ocorrência relatada, ainda não classificada pelo encarregado */
+  tipo?: "incidente" | "nao_conformidade" | null;
+  fases?: Record<string, { respostas: Record<string, string | boolean | string[]>; concluida_em: string | null; concluida_por: string | null }>;
+  categoria?: string | null;
+  area?: string | null;
+  relatado_por?: string | null;
+  relatado_contato?: string | null;
+  /** avaliação de risco ou dano relevante (Res. CD/ANPD nº 15/2024, art. 5º) */
+  risco_relevante?: boolean | null;
+  comunicado_anpd_em?: string | null;
+  comunicado_titulares_em?: string | null;
+  /** ações criadas no plano de ação */
+  acao_ids?: string[];
+  encerrado_em?: string | null;
+  /** encerrada na triagem como não aplicável */
+  nao_aplicavel?: boolean;
 }
 
 export type SituacaoAcao = "a_fazer" | "em_andamento" | "concluida";

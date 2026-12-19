@@ -7,7 +7,7 @@ import * as dados from "@/lib/dados";
 import { gerarSlug } from "@/lib/lgpd";
 import { nivel } from "@/lib/risco";
 import { lerRisco, lista, opcional, simNao, texto } from "./formdata";
-import type { Risco, SituacaoAcao, SituacaoIncidente, SituacaoSolicitacao } from "@/lib/tipos";
+import type { Risco, SituacaoAcao, SituacaoSolicitacao } from "@/lib/tipos";
 
 export type EstadoForm = { erro?: string } | null;
 
@@ -106,36 +106,6 @@ export async function responderSolicitacao(f: FormData) {
   await dados.atualizarSolicitacao(id, texto(f, "situacao") as SituacaoSolicitacao, opcional(f, "resposta"));
   revalidatePath("/", "layout");
   redirect(`/c/${cliente_id}/titulares/${id}`);
-}
-
-export async function registrarIncidente(_e: EstadoForm, f: FormData): Promise<EstadoForm> {
-  const cliente_id = texto(f, "cliente_id");
-  const titulo = texto(f, "titulo");
-  if (!titulo) return { erro: "Descreva o incidente em uma linha." };
-  const afetados = texto(f, "titulares_afetados");
-  const detectado = texto(f, "detectado_em");
-  await dados.criarIncidente({
-    cliente_id,
-    titulo,
-    descricao: opcional(f, "descricao"),
-    detectado_em: detectado ? new Date(detectado).toISOString() : new Date().toISOString(),
-    gravidade: (texto(f, "gravidade") || "media") as "baixa" | "media" | "alta",
-    titulares_afetados: afetados ? Number(afetados) : null,
-    dados_afetados: opcional(f, "dados_afetados"),
-  });
-  revalidatePath("/", "layout");
-  redirect(`/c/${cliente_id}/incidentes`);
-}
-
-export async function atualizarIncidente(f: FormData) {
-  const cliente_id = texto(f, "cliente_id");
-  await dados.atualizarIncidente(texto(f, "id"), {
-    situacao: texto(f, "situacao") as SituacaoIncidente,
-    comunicado_anpd: f.get("comunicado_anpd") === "on",
-    comunicado_titulares: f.get("comunicado_titulares") === "on",
-  });
-  revalidatePath("/", "layout");
-  redirect(`/c/${cliente_id}/incidentes`);
 }
 
 export async function adicionarAcao(f: FormData) {

@@ -46,7 +46,7 @@ function Item({
   return (
     <Link
       href={href}
-      className={`flex h-8 items-center gap-2.5 rounded-[4px] px-2 text-[13.5px] transition-colors ${
+      className={`flex min-h-8 items-center gap-2.5 rounded-[4px] px-2 py-1 text-[13.5px] leading-tight transition-colors ${
         ativo ? "bg-superficie font-medium text-tinta shadow-[0_0_0_1px_var(--color-linha)]" : "text-tinta-2 hover:bg-linha/50 hover:text-tinta"
       }`}
     >
@@ -64,7 +64,7 @@ const SECOES = [
   { trecho: "/riscos", rotulo: "Mapa de riscos", icone: Grid3x3 },
   { trecho: "/documentos", rotulo: "Documentos", icone: FileText },
   { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
-  { trecho: "/incidentes", rotulo: "Incidentes de segurança", icone: AlertTriangle },
+  { trecho: "/incidentes", rotulo: "Incidentes e não conformidades", icone: AlertTriangle },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },
 ];
 

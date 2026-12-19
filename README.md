@@ -19,7 +19,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Documentos** | Arts. 9º, 41 e 50. Biblioteca por cliente com 7 modelos próprios: política de privacidade, termo de consentimento, termos de confidencialidade (colaborador e terceiros), cláusula contratual de proteção de dados, ato de indicação do encarregado e programa de governança em privacidade. A política, o termo de consentimento e o programa são **montados com o registro das operações** (dados, finalidades, bases legais, uso compartilhado, transferência internacional). Campos que faltam ficam marcados como [[a preencher]]. Fluxo rascunho → em revisão → aprovado, com **versões e histórico**, revisão periódica (alerta de revisão vencida na visão geral), edição com pré-visualização, impressão/PDF e download em **Word (.docx)**. |
 | **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
-| **Incidentes** | Registro com gravidade e prazo de 3 dias úteis para comunicar a ANPD (Res. CD/ANPD nº 15/2024). |
+| **Incidentes e não conformidades** | Arts. 48 e 50. Relato por qualquer pessoa (inclusive anônimo) pelo portal, triagem do encarregado (incidente, não conformidade ou não aplicável) e tratamento em **6 fases**. Incidente: identificação, análise, contenção, recuperação, comunicação e lições aprendidas, com a **avaliação de risco ou dano relevante** do art. 5º da Res. CD/ANPD nº 15/2024, contagem dos 3 dias úteis e **minutas** da comunicação à ANPD e do comunicado aos titulares. Não conformidade: relato, classificação, ação imediata (48 h), investigação com 5 porquês (7 dias), ação corretiva (30 dias) e avaliação de eficácia (30 dias); não eficaz volta para a ação corretiva. Ações corretivas e de melhoria vão para o plano de ação. Relatório completo para imprimir, guardado por 5 anos (art. 10). |
 | **Plano de ação** | Ações com responsável, prazo e prioridade. A situação muda direto na lista. |
 
 ## Tecnologia
@@ -43,7 +43,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`). Quem já tinha rodado as anteriores executa só as novas.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
@@ -94,6 +94,10 @@ aparecem nas telas. Nomes de marca de outras ferramentas não são usados.
 | Prazo de conservação | Arts. 15 e 16 | Retenção, temporalidade |
 | Requerimentos de titulares | Art. 18, § 3º | Solicitações, DSAR |
 | Incidentes de segurança | Art. 48 | Incidentes, violação de dados |
+| Comunicação (à ANPD e aos titulares) | Art. 48; Res. CD/ANPD nº 15/2024 | Notificação |
+| Encarregado (no tratamento de incidentes) | Art. 41, § 2º | Equipe de resposta, DPO |
+| Não conformidade | — (termo ISO; base no art. 50) | Desvio, RNC |
+| Lições aprendidas | — (termo de método) | Pós-incidente |
 | Mapa de riscos (riscos à privacidade) | Art. 50, § 2º, I, d | Mapa de riscos, matriz de riscos |
 | Programa de governança em privacidade | Art. 50, § 2º | Manual do sistema de gestão LGPD |
 | Acordo / termo de confidencialidade | Arts. 46 e 47 | NDA, acordo de não divulgação |

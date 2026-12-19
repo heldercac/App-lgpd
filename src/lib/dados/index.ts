@@ -16,7 +16,6 @@ import type {
   NovoProcesso,
   Processo,
   SituacaoAcao,
-  SituacaoIncidente,
   SituacaoSolicitacao,
   Solicitacao,
 } from "../tipos";
@@ -202,26 +201,45 @@ export async function listarIncidentes(clienteId?: string): Promise<Incidente[]>
   return verificar(await q);
 }
 
-export async function criarIncidente(dados: NovoIncidente) {
-  if (MODO_DEMO) {
-    baseDemo().incidentes.push({ ...dados, id: novoId(), situacao: "aberto", comunicado_anpd: false, comunicado_titulares: false });
-    return;
-  }
+export async function obterIncidente(id: string): Promise<Incidente | null> {
+  if (MODO_DEMO) return baseDemo().incidentes.find((i) => i.id === id) ?? null;
   const sb = await criarClienteSupabase();
-  verificar(await sb.from("incidentes").insert(dados));
+  return verificar(await sb.from("incidentes").select("*").eq("id", id).maybeSingle());
 }
 
-export async function atualizarIncidente(
-  id: string,
-  alteracao: { situacao: SituacaoIncidente; comunicado_anpd: boolean; comunicado_titulares: boolean },
-) {
+export async function criarIncidente(dados: NovoIncidente): Promise<string> {
+  if (MODO_DEMO) {
+    const id = novoId();
+    baseDemo().incidentes.push({ fases: {}, acao_ids: [], ...dados, id, situacao: "aberto", comunicado_anpd: false, comunicado_titulares: false });
+    return id;
+  }
+  const sb = await criarClienteSupabase();
+  return verificar(await sb.from("incidentes").insert(dados).select("id").single<{ id: string }>()).id;
+}
+
+export async function atualizarIncidente(id: string, campos: Partial<Omit<Incidente, "id" | "cliente_id">>) {
   if (MODO_DEMO) {
     const i = baseDemo().incidentes.find((x) => x.id === id);
-    if (i) Object.assign(i, alteracao);
+    if (i) Object.assign(i, campos);
     return;
   }
   const sb = await criarClienteSupabase();
-  verificar(await sb.from("incidentes").update(alteracao).eq("id", id));
+  verificar(await sb.from("incidentes").update(campos).eq("id", id));
+}
+
+/** Relato público pelo portal: entra sem tipo, para a triagem do encarregado. */
+export async function relatarPeloPortal(slug: string, nome: string, contato: string, titulo: string, descricao: string) {
+  if (MODO_DEMO) {
+    const c = baseDemo().clientes.find((x) => x.slug === slug);
+    if (!c) throw new Error("Portal não encontrado");
+    await criarIncidente({
+      cliente_id: c.id, titulo, descricao, detectado_em: new Date().toISOString(), gravidade: "media",
+      titulares_afetados: null, dados_afetados: null, tipo: null, relatado_por: nome || null, relatado_contato: contato || null,
+    });
+    return;
+  }
+  const sb = await criarClienteSupabase();
+  verificar(await sb.rpc("relatar_ocorrencia", { p_slug: slug, p_nome: nome, p_contato: contato, p_titulo: titulo, p_descricao: descricao }));
 }
 
 // ------------------------------------------------------------------- ações

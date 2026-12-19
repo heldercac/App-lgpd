@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio, tomRisco } from "@/componentes/ui";
 import { listarAcoes, listarClientes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
-import { ROTULOS, diasAte, formatarDataCurta, prazoAnpd } from "@/lib/lgpd";
+import { ROTULOS, diasAte, formatarDataCurta } from "@/lib/lgpd";
+import { proximoPrazo } from "@/lib/ocorrencias";
 
 export const metadata = { title: "Painel" };
 
@@ -38,15 +39,14 @@ export default async function Painel() {
       cliente: nomeCliente.get(s.cliente_id) ?? "",
       href: `/c/${s.cliente_id}/titulares/${s.id}`,
     })),
-    ...incidentesAbertos
-      .filter((i) => !i.comunicado_anpd && i.gravidade !== "baixa")
-      .map((i) => ({
-        data: prazoAnpd(i.detectado_em).toISOString(),
-        tipo: "ANPD",
-        descricao: `Avaliar comunicação: ${i.titulo}`,
-        cliente: nomeCliente.get(i.cliente_id) ?? "",
-        href: `/c/${i.cliente_id}/incidentes`,
-      })),
+    ...incidentesAbertos.flatMap((i) => {
+      const p = proximoPrazo(i);
+      return p
+        ? [{ data: p.data.toISOString(), tipo: p.rotulo.startsWith("Comunicação") ? "ANPD" : "Ocorrência", descricao: `${p.rotulo}: ${i.titulo}`, cliente: nomeCliente.get(i.cliente_id) ?? "", href: `/c/${i.cliente_id}/incidentes/${i.id}` }]
+        : !i.tipo
+          ? [{ data: i.detectado_em, tipo: "Ocorrência", descricao: `Classificar relato: ${i.titulo}`, cliente: nomeCliente.get(i.cliente_id) ?? "", href: `/c/${i.cliente_id}/incidentes/${i.id}` }]
+          : [];
+    }),
     ...acoesAbertas
       .filter((a) => a.prazo)
       .map((a) => ({
@@ -70,7 +70,7 @@ export default async function Painel() {
         <Indicador valor={clientes.filter((c) => c.situacao !== "pausado").length} rotulo="clientes ativos" href="/clientes" />
         <Indicador valor={solicitacoesAbertas.length} rotulo="requerimentos em aberto" />
         <Indicador valor={urgentes.length} rotulo="vencem em até 3 dias" tom={urgentes.length ? "perigo" : undefined} />
-        <Indicador valor={incidentesAbertos.length} rotulo="incidentes em tratamento" tom={incidentesAbertos.length ? "alerta" : undefined} />
+        <Indicador valor={incidentesAbertos.length} rotulo="incidentes e não conformidades abertos" tom={incidentesAbertos.length ? "alerta" : undefined} />
         <Indicador valor={acoesAtrasadas.length} rotulo="ações atrasadas" tom={acoesAtrasadas.length ? "alerta" : undefined} />
       </div>
 

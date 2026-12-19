@@ -6,6 +6,7 @@ import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
 import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores } from "@/lib/dados/inventario";
 import { situacaoOperador } from "@/lib/operadores";
 import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
+import { prazoComunicacao } from "@/lib/ocorrencias";
 import { resumoRiscos } from "@/lib/riscos";
 import { carregarRiscos } from "./riscos/dados";
 import { carregarCliente } from "./carregar";
@@ -64,6 +65,10 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   const rr = resumoRiscos(mapaRiscos);
   if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
   if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
+  const relatos = incidentes.filter((i) => !i.tipo && i.situacao !== "encerrado").length;
+  if (relatos) pontos.unshift({ texto: `${relatos} ${relatos === 1 ? "relato aguarda" : "relatos aguardam"} classificação do encarregado.`, href: "incidentes?aba=triagem" });
+  const anpd = incidentes.filter((i) => prazoComunicacao(i));
+  if (anpd.length) pontos.unshift({ texto: `${anpd.length === 1 ? "Incidente com comunicação à ANPD em aberto" : `${anpd.length} incidentes com comunicação à ANPD em aberto`} (3 dias úteis do conhecimento).`, href: anpd.length === 1 ? `incidentes/${anpd[0].id}` : "incidentes" });
   const base = `/c/${cliente.id}`;
 
   return (
@@ -89,7 +94,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
         <Indicador valor={processos.length} rotulo="processos mapeados" href={`${base}/inventario`} />
         <Indicador valor={processos.filter((p) => p.dados_sensiveis).length} rotulo="com dados sensíveis" />
         <Indicador valor={abertas.length} rotulo="requerimentos abertos" href={`${base}/titulares`} tom={abertas.some((s) => diasAte(s.prazo_em) <= 3) ? "perigo" : undefined} />
-        <Indicador valor={incidentes.filter((i) => i.situacao !== "encerrado").length} rotulo="incidentes abertos" href={`${base}/incidentes`} />
+        <Indicador valor={incidentes.filter((i) => i.situacao !== "encerrado").length} rotulo="incidentes e não conformidades abertos" href={`${base}/incidentes`} />
         <Indicador valor={`${pct}%`} rotulo={`do plano concluído (${concluidas}/${acoes.length})`} href={`${base}/plano`} />
       </div>
 
