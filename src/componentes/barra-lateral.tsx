@@ -15,7 +15,7 @@ import {
   SquareGanttChart,
   FileText,
   Grid3x3,
- FileBarChart } from "lucide-react";
+ FileBarChart, CalendarClock } from "lucide-react";
 import type { ComponentType } from "react";
 
 interface ClienteResumo {
@@ -96,6 +96,7 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
         <div className="space-y-px">
           <Item href="/" rotulo="Painel" icone={SquareGanttChart} ativo={caminho === "/"} />
           <Item href="/clientes" rotulo="Clientes" icone={Building2} ativo={caminho.startsWith("/clientes")} contagem={clientes.length} />
+          <Item href="/reavaliacoes" rotulo="Reavaliações" icone={CalendarClock} ativo={caminho.startsWith("/reavaliacoes")} />
         </div>
 
         <div className="mt-6 px-2">

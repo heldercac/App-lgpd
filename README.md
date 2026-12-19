@@ -21,6 +21,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
 | **Incidentes e não conformidades** | Arts. 48 e 50. Relato por qualquer pessoa (inclusive anônimo) pelo portal, triagem do encarregado (incidente, não conformidade ou não aplicável) e tratamento em **6 fases**. Incidente: identificação, análise, contenção, recuperação, comunicação e lições aprendidas, com a **avaliação de risco ou dano relevante** do art. 5º da Res. CD/ANPD nº 15/2024, contagem dos 3 dias úteis e **minutas** da comunicação à ANPD e do comunicado aos titulares. Não conformidade: relato, classificação, ação imediata (48 h), investigação com 5 porquês (7 dias), ação corretiva (30 dias) e avaliação de eficácia (30 dias); não eficaz volta para a ação corretiva. Ações corretivas e de melhoria vão para o plano de ação. Relatório completo para imprimir, guardado por 5 anos (art. 10). |
 | **Relatório do encarregado** | Art. 41, § 2º, e art. 50. Prestação de contas mensal à alta administração, montada com os dados do próprio sistema: resumo, pontos de atenção, requerimentos de titulares (recebidos, respondidos no prazo, tempo médio), incidentes e não conformidades, plano de ação (concluídas e atrasadas), riscos e decisões da diretoria, documentos, operadores, registro das operações e prazos dos próximos 30 dias. Campos de análise do encarregado e próximos passos, marcação de emitido, impressão e download em Word. |
+| **Reavaliações** | Art. 50, § 2º, I, h. Tela única, com todos os clientes ativos, das verificações periódicas: operadores (12 ou 36 meses, 90 dias se reprovado), revisão de documentos, diagnóstico de maturidade (12 meses) e registro das operações (cada operação revisada a cada 12 meses). Situação vencida, aguardando resposta, próxima ou em dia; filtros por tipo, cliente e janela (30 a 180 dias). O Painel mostra as vencidas e as dos próximos 60 dias, e a visão geral do cliente avisa do diagnóstico e do registro vencidos. Os prazos são regras do programa, não da lei (`src/lib/reavaliacoes.ts`). |
 | **Plano de ação** | Ações com responsável, prazo e prioridade. A situação muda direto na lista. |
 
 ## Tecnologia
@@ -100,6 +101,7 @@ aparecem nas telas. Nomes de marca de outras ferramentas não são usados.
 | Não conformidade | — (termo ISO; base no art. 50) | Desvio, RNC |
 | Lições aprendidas | — (termo de método) | Pós-incidente |
 | Relatório do encarregado | — (prática do programa; atividades do art. 41, § 2º) | Relatório mensal do DPO |
+| Reavaliações (avaliações periódicas) | Art. 50, § 2º, I, h | Revisões periódicas, recertificação |
 | Mapa de riscos (riscos à privacidade) | Art. 50, § 2º, I, d | Mapa de riscos, matriz de riscos |
 | Programa de governança em privacidade | Art. 50, § 2º | Manual do sistema de gestão LGPD |
 | Acordo / termo de confidencialidade | Arts. 46 e 47 | NDA, acordo de não divulgação |

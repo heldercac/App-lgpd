@@ -3,6 +3,9 @@ import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio, tomRisco } from "@
 import { listarAcoes, listarClientes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { ROTULOS, diasAte, formatarDataCurta } from "@/lib/lgpd";
 import { proximoPrazo } from "@/lib/ocorrencias";
+import { SITUACOES_REAVALIACAO, TIPOS_REAVALIACAO, ordemSituacao } from "@/lib/reavaliacoes";
+import { diaDe } from "@/lib/relatorio-mensal";
+import { carregarReavaliacoes } from "./reavaliacoes/dados";
 
 export const metadata = { title: "Painel" };
 
@@ -21,7 +24,14 @@ export default async function Painel() {
     listarIncidentes(),
     listarAcoes(),
   ]);
-  const processosPorCliente = await Promise.all(clientes.map((c) => listarProcessos(c.id)));
+  const [processosPorCliente, reavaliacoes] = await Promise.all([
+    Promise.all(clientes.map((c) => listarProcessos(c.id))),
+    carregarReavaliacoes(clientes, diaDe(new Date())),
+  ]);
+  const reavaliacoesVencidas = reavaliacoes.filter((r) => r.situacao === "vencida");
+  const reavaliacoesPainel = reavaliacoes
+    .filter((r) => r.situacao === "vencida" || r.situacao === "proxima")
+    .sort((a, b) => ordemSituacao[a.situacao] - ordemSituacao[b.situacao] || a.data.localeCompare(b.data));
 
   const nomeCliente = new Map(clientes.map((c) => [c.id, c.nome_fantasia ?? c.razao_social]));
 
@@ -72,6 +82,7 @@ export default async function Painel() {
         <Indicador valor={urgentes.length} rotulo="vencem em até 3 dias" tom={urgentes.length ? "perigo" : undefined} />
         <Indicador valor={incidentesAbertos.length} rotulo="incidentes e não conformidades abertos" tom={incidentesAbertos.length ? "alerta" : undefined} />
         <Indicador valor={acoesAtrasadas.length} rotulo="ações atrasadas" tom={acoesAtrasadas.length ? "alerta" : undefined} />
+        <Indicador valor={reavaliacoesVencidas.length} rotulo="reavaliações vencidas" tom={reavaliacoesVencidas.length ? "perigo" : undefined} href="/reavaliacoes" />
       </div>
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -113,6 +124,42 @@ export default async function Painel() {
           </div>
         </Secao>
 
+        <div>
+        <Secao
+          titulo="Reavaliações"
+          acao={<Link href="/reavaliacoes" className="text-[13px] text-tinta-3 hover:text-tinta">ver todas</Link>}
+        >
+          <div className="painel overflow-hidden">
+            {reavaliacoesPainel.length === 0 ? (
+              <Vazio>Nenhuma reavaliação vencida ou nos próximos 60 dias.</Vazio>
+            ) : (
+              <ul className="divide-y divide-linha text-[13.5px]">
+                {reavaliacoesPainel.slice(0, 8).map((r, i) => (
+                  <li key={i} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                    <div className="min-w-0">
+                      <Link href={`/c/${r.cliente_id}/${r.href}`} className="hover:underline">
+                        <span className="text-tinta-3">{TIPOS_REAVALIACAO[r.tipo].rotulo}:</span> {r.titulo}
+                      </Link>
+                      <div className="text-[12px] text-tinta-3">{nomeCliente.get(r.cliente_id)}</div>
+                    </div>
+                    <div className="shrink-0 text-right text-[12.5px]">
+                      {r.situacao === "vencida" ? (
+                        <Etiqueta tom={SITUACOES_REAVALIACAO.vencida.tom}>Vencida {formatarDataCurta(`${r.data}T12:00:00`)}</Etiqueta>
+                      ) : (
+                        <Prazo data={`${r.data}T12:00:00`} />
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {reavaliacoesPainel.length > 8 && (
+              <Link href="/reavaliacoes" className="block border-t border-linha px-4 py-2 text-[13px] text-tinta-2 hover:text-tinta">
+                Mais {reavaliacoesPainel.length - 8}
+              </Link>
+            )}
+          </div>
+        </Secao>
         <Secao titulo="Clientes" acao={<Link href="/clientes" className="text-[13px] text-tinta-3 hover:text-tinta">ver todos</Link>}>
           <div className="painel overflow-hidden">
             <table className="tabela">
@@ -160,6 +207,7 @@ export default async function Painel() {
             </table>
           </div>
         </Secao>
+        </div>
       </div>
     </>
   );

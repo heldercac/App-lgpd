@@ -7,6 +7,8 @@ import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores } from
 import { situacaoOperador } from "@/lib/operadores";
 import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
 import { prazoComunicacao } from "@/lib/ocorrencias";
+import { reavaliacoesDoCliente } from "@/lib/reavaliacoes";
+import { diaDe } from "@/lib/relatorio-mensal";
 import { resumoRiscos } from "@/lib/riscos";
 import { carregarRiscos } from "./riscos/dados";
 import { carregarCliente } from "./carregar";
@@ -65,6 +67,14 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   const rr = resumoRiscos(mapaRiscos);
   if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
   if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
+  // registro das operações e diagnóstico (operadores e documentos já entram nos pontos acima)
+  for (const r of reavaliacoesDoCliente({ cliente_id: cliente.id, fornecedores: [], documentos: [], avaliacoes, processos }, diaDe(new Date()))) {
+    if (r.situacao !== "vencida") continue;
+    pontos.push({
+      texto: r.tipo === "diagnostico" ? "Diagnóstico de maturidade com mais de 12 meses: refaça para medir a evolução." : `Registro das operações: ${r.titulo} sem revisão há mais de 12 meses.`,
+      href: r.href,
+    });
+  }
   const relatos = incidentes.filter((i) => !i.tipo && i.situacao !== "encerrado").length;
   if (relatos) pontos.unshift({ texto: `${relatos} ${relatos === 1 ? "relato aguarda" : "relatos aguardam"} classificação do encarregado.`, href: "incidentes?aba=triagem" });
   const anpd = incidentes.filter((i) => prazoComunicacao(i));

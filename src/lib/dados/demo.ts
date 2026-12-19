@@ -114,7 +114,7 @@ function criarBase(): BaseDemo {
     p("p5", "c1", "Recrutamento e seleção", "Recursos Humanos", "Avaliação de candidatos para vagas abertas", "legitimo_interesse", ["Candidatos"], ["Nome", "Currículo", "Telefone", "E-mail"], { risco: "medio", retencao: "Não definido", responsavel: "Juliana — RH", atualizado_em: haDias(30) }),
     p("p6", "c2", "Prontuário odontológico", "Clínico", "Registro do atendimento e histórico clínico do paciente", "art11_tutela_saude", ["Clientes"], ["Nome", "CPF", "Data de nascimento", "Histórico clínico", "Imagens radiográficas"], { dados_sensiveis: true, risco: "alto", retencao: "20 anos (CFO)", responsavel: "Direção clínica" }),
     p("p7", "c2", "Agendamento por WhatsApp", "Recepção", "Marcação e confirmação de consultas", "contrato", ["Clientes"], ["Nome", "Telefone"], { risco: "medio", transferencia_internacional: true, compartilhamento: "Plataforma de mensagens", responsavel: "Recepção" }),
-    p("p8", "c3", "Rastreamento de motoristas", "Operações", "Monitoramento de rotas e segurança da carga", "legitimo_interesse", ["Colaboradores"], ["Nome", "Localização em tempo real", "Telemetria do veículo"], { risco: "alto", compartilhamento: "Gerenciadora de risco", responsavel: "Gerência de operações" }),
+    p("p8", "c3", "Rastreamento de motoristas", "Operações", "Monitoramento de rotas e segurança da carga", "legitimo_interesse", ["Colaboradores"], ["Nome", "Localização em tempo real", "Telemetria do veículo"], { risco: "alto", compartilhamento: "Gerenciadora de risco", responsavel: "Gerência de operações", atualizado_em: haDias(390) }),
   ];
 
   const s = (
