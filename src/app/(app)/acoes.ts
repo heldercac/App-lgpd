@@ -5,17 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as dados from "@/lib/dados";
 import { gerarSlug } from "@/lib/lgpd";
+import { nivel } from "@/lib/risco";
+import { lerRisco, lista, opcional, simNao, texto } from "./formdata";
 import type { Risco, SituacaoAcao, SituacaoIncidente, SituacaoSolicitacao } from "@/lib/tipos";
-
-const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
-const opcional = (f: FormData, campo: string) => texto(f, campo) || null;
-const lista = (f: FormData, campo: string) =>
-  [
-    ...f.getAll(campo).map(String),
-    ...texto(f, `${campo}_outros`).split(","),
-  ]
-    .map((s) => s.trim())
-    .filter(Boolean);
 
 export type EstadoForm = { erro?: string } | null;
 
@@ -45,21 +37,45 @@ export async function salvarProcesso(_e: EstadoForm, f: FormData): Promise<Estad
   if (!nome || !finalidade) return { erro: "Nome do processo e finalidade são obrigatórios." };
   if (!texto(f, "base_legal")) return { erro: "Escolha a base legal." };
 
+  const analise = lerRisco(f);
+  const anterior = id ? await dados.obterProcesso(id) : null;
   await dados.salvarProcesso(
     {
       cliente_id,
+      codigo: opcional(f, "codigo"),
       nome,
       area: texto(f, "area"),
+      descricao: opcional(f, "descricao"),
+      proposito: opcional(f, "proposito"),
       finalidade,
       base_legal: texto(f, "base_legal"),
+      detalhamento_base: opcional(f, "detalhamento_base"),
       categorias_titulares: lista(f, "categorias_titulares"),
       dados_pessoais: lista(f, "dados_pessoais"),
       dados_sensiveis: f.get("dados_sensiveis") === "on",
-      compartilhamento: opcional(f, "compartilhamento"),
+      volume: opcional(f, "volume"),
+      meio: opcional(f, "meio"),
+      papel: opcional(f, "papel"),
+      frequencia: opcional(f, "frequencia"),
+      infraestrutura: opcional(f, "infraestrutura"),
+      acesso: opcional(f, "acesso"),
+      tratamentos: lista(f, "tratamentos"),
       retencao: opcional(f, "retencao"),
+      base_retencao: opcional(f, "base_retencao"),
+      transferencia_interna: opcional(f, "transferencia_interna"),
+      compartilhamento: opcional(f, "compartilhamento"),
       transferencia_internacional: f.get("transferencia_internacional") === "on",
-      risco: (texto(f, "risco") || "medio") as Risco,
+      sistema_ids: lista(f, "sistema_ids"),
+      fornecedor_ids: lista(f, "fornecedor_ids"),
+      quando_coleta: opcional(f, "quando_coleta"),
+      onde_coleta: opcional(f, "onde_coleta"),
+      precisa_consentimento: simNao(f, "precisa_consentimento"),
+      exclusao_possivel: simNao(f, "exclusao_possivel"),
+      observacoes: opcional(f, "observacoes"),
       responsavel: opcional(f, "responsavel"),
+      ...analise,
+      // Com impacto e probabilidade preenchidos, o nível vem da matriz 5 × 5
+      risco: nivel(analise.impacto, analise.probabilidade) ?? anterior?.risco ?? ((f.get("dados_sensiveis") === "on" ? "alto" : "medio") as Risco),
     },
     id,
   );

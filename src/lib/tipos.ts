@@ -31,7 +31,98 @@ export interface Processo {
   risco: Risco;
   responsavel: string | null;
   atualizado_em: string;
+  // Campos do Mapa de Dados Pessoais (MDP)
+  codigo?: string | null;
+  descricao?: string | null;
+  proposito?: string | null;
+  volume?: string | null;
+  meio?: string | null;
+  papel?: string | null;
+  infraestrutura?: string | null;
+  acesso?: string | null;
+  tratamentos?: string[];
+  frequencia?: string | null;
+  detalhamento_base?: string | null;
+  base_retencao?: string | null;
+  transferencia_interna?: string | null;
+  sistema_ids?: string[];
+  fornecedor_ids?: string[];
+  precisa_consentimento?: boolean | null;
+  quando_coleta?: string | null;
+  onde_coleta?: string | null;
+  exclusao_possivel?: boolean | null;
+  observacoes?: string | null;
+  risco_descricao?: string | null;
+  impacto?: number | null;
+  probabilidade?: number | null;
+  acao_controle?: string | null;
+  acao_prazo?: string | null;
+  acao_responsavel?: string | null;
 }
+
+/** Campos de análise de risco, comuns a processos, compartilhamentos, sistemas e fornecedores. */
+export interface AnaliseRisco {
+  risco_descricao: string | null;
+  impacto: number | null;
+  probabilidade: number | null;
+  acao_controle: string | null;
+  acao_prazo: string | null;
+  acao_responsavel: string | null;
+}
+
+export interface Compartilhamento extends AnaliseRisco {
+  id: string;
+  cliente_id: string;
+  processo_id: string | null;
+  origem: string | null;
+  destino: string;
+  dados: string | null;
+  dados_sensiveis: boolean;
+  meio: string | null;
+  volume: string | null;
+  frequencia: string | null;
+  metodo: string | null;
+  internacional: boolean;
+  observacoes: string | null;
+}
+
+export interface Sistema extends AnaliseRisco {
+  id: string;
+  cliente_id: string;
+  nome: string;
+  hospedagem: string | null;
+  certificacoes: string | null;
+  responsavel_ambiente: string | null;
+  responsavel_operacao: string | null;
+  localizacao: string | null;
+  observacoes: string | null;
+}
+
+export interface Fornecedor extends AnaliseRisco {
+  id: string;
+  cliente_id: string;
+  nome: string;
+  razao_social: string | null;
+  cnpj: string | null;
+  contrato: string | null;
+  area: string | null;
+  objeto: string | null;
+  inicio: string | null;
+  vigencia: string | null;
+  renovacao: string | null;
+  criticidade: string | null;
+  tipos_dados: string | null;
+  comentarios: string | null;
+  dpo_nome: string | null;
+  dpo_email: string | null;
+  qualificacao_tipo: string | null;
+  qualificacao_data: string | null;
+  qualificacao_resultado: string | null;
+}
+
+export type NovoCompartilhamento = Omit<Compartilhamento, "id">;
+export type NovoSistema = Omit<Sistema, "id">;
+export type NovoFornecedor = Omit<Fornecedor, "id">;
 
 export type SituacaoSolicitacao = "recebida" | "em_analise" | "respondida" | "indeferida";
 

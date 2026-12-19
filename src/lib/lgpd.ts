@@ -13,13 +13,56 @@ export const BASES_LEGAIS = [
   { valor: "protecao_credito", rotulo: "Proteção do crédito", artigo: "Art. 7º, X" },
 ] as const;
 
+// Dados sensíveis só podem ser tratados com as hipóteses do art. 11
+export const BASES_LEGAIS_SENSIVEIS = [
+  { valor: "art11_consentimento", rotulo: "Consentimento específico e destacado", artigo: "Art. 11, I" },
+  { valor: "art11_obrigacao_legal", rotulo: "Cumprimento de obrigação legal ou regulatória", artigo: "Art. 11, II, a" },
+  { valor: "art11_politicas_publicas", rotulo: "Execução de políticas públicas", artigo: "Art. 11, II, b" },
+  { valor: "art11_pesquisa", rotulo: "Estudos por órgão de pesquisa", artigo: "Art. 11, II, c" },
+  { valor: "art11_exercicio_direitos", rotulo: "Exercício regular de direitos, inclusive em contrato", artigo: "Art. 11, II, d" },
+  { valor: "art11_protecao_vida", rotulo: "Proteção da vida ou incolumidade física", artigo: "Art. 11, II, e" },
+  { valor: "art11_tutela_saude", rotulo: "Tutela da saúde", artigo: "Art. 11, II, f" },
+  { valor: "art11_prevencao_fraude", rotulo: "Prevenção à fraude e segurança do titular", artigo: "Art. 11, II, g" },
+] as const;
+
+const TODAS_BASES = [...BASES_LEGAIS, ...BASES_LEGAIS_SENSIVEIS];
+
 export function rotuloBaseLegal(valor: string) {
-  return BASES_LEGAIS.find((b) => b.valor === valor)?.rotulo ?? valor;
+  return TODAS_BASES.find((b) => b.valor === valor)?.rotulo ?? valor;
 }
 
 export function artigoBaseLegal(valor: string) {
-  return BASES_LEGAIS.find((b) => b.valor === valor)?.artigo ?? "";
+  return TODAS_BASES.find((b) => b.valor === valor)?.artigo ?? "";
 }
+
+export function baseLegalDeSensivel(valor: string) {
+  return valor.startsWith("art11_");
+}
+
+// ------------------------------------------------------------------
+// Listas do Mapa de Dados Pessoais (MDP)
+// ------------------------------------------------------------------
+export const VOLUMES = ["< 6", "6 a 20", "21 a 100", "101 a 250", "251 a 1.000", "1.001 a 20.000", "> 20.000"];
+export const FREQUENCIAS = ["Sob demanda", "Horária", "Diária", "Semanal", "Mensal", "Anual", "Outra"];
+export const MEIOS = ["Eletrônico", "Papel", "Eletrônico e papel"];
+export const PAPEIS = ["Controlador", "Operador", "Controlador conjunto"];
+export const TRATAMENTOS = ["Coleta", "Acesso", "Armazenamento", "Processamento", "Modificação", "Transferência", "Exclusão"];
+export const METODOS_TRANSFERENCIA = [
+  "Sistema (CRM, ERP, ITSM)",
+  "Integração entre sistemas (API)",
+  "Armazenamento em nuvem com controle de acesso",
+  "Transferência de arquivo com segurança",
+  "Transferência de arquivo sem segurança",
+  "Rede interna",
+  "E-mail criptografado",
+  "E-mail comum",
+  "Mensageiro (WhatsApp, Telegram)",
+  "Documento físico entregue em mãos",
+  "Correios",
+  "Outro",
+];
+export const HOSPEDAGENS = ["Local (servidor próprio)", "Nuvem (SaaS)", "Nuvem (IaaS/PaaS)", "Data center terceirizado", "Arquivo físico"];
+export const CRITICIDADES = ["Baixa", "Média", "Alta"];
 
 // Direitos do titular — art. 18 e art. 20
 export const TIPOS_SOLICITACAO = [
@@ -38,6 +81,7 @@ export const TIPOS_SOLICITACAO = [
 export const CATEGORIAS_TITULARES = [
   "Colaboradores",
   "Candidatos",
+  "Ex-colaboradores",
   "Clientes",
   "Fornecedores",
   "Visitantes",

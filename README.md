@@ -12,7 +12,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Clientes** | Cadastro das empresas atendidas, com encarregado (DPO) e endereço do portal do titular. |
 | **Visão geral do cliente** | Indicadores e *pontos de atenção* gerados automaticamente a partir do inventário: falta de DPO, retenção não definida, dado sensível com base legal fora do art. 11 etc. |
 | **Diagnósticos** | Questionário de maturidade com 31 itens em 8 áreas, cada um com fundamento legal. O cliente pode responder por um link sem login. Gera índice de maturidade, gráfico por área, lista de lacunas, relatório para imprimir/PDF e cria o plano de ação com um clique. |
-| **Inventário de dados (ROPA)** | Processos por área, com finalidade, base legal (art. 7º), titulares, dados, compartilhamento, retenção e risco. Exporta CSV para Excel. |
+| **Inventário de dados (ROPA)** | No modelo do Mapa de Dados Pessoais (MDP), em abas: **Processos** (todos os campos do MDP, bases legais do art. 7º e do art. 11, risco 5 × 5 impacto × probabilidade), **Compartilhamentos** (transferências externas), **Sistemas** e **Fornecedores** (com qualificação e DPO). **Importa a planilha MDP em Excel** (.xlsx): as colunas são reconhecidas pelo título, mostra uma prévia com avisos antes de gravar e não duplica o que já existe. Exporta CSV na ordem de colunas do MDP. |
 | **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
 | **Incidentes** | Registro com gravidade e prazo de 3 dias úteis para comunicar a ANPD (Res. CD/ANPD nº 15/2024). |
@@ -39,7 +39,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`).
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_...`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.

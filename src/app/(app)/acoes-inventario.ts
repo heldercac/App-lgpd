@@ -1,0 +1,187 @@
+"use server";
+// Ações do inventário no modelo MDP: sistemas, fornecedores, compartilhamentos e importação da planilha.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { listarProcessos, obterCliente } from "@/lib/dados";
+import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
+import { interpretarMdp, type ResumoImportacao } from "@/lib/inventario/importar-mdp";
+import { lerXlsx } from "@/lib/inventario/xlsx";
+import type { EstadoForm } from "./acoes";
+import { lerRisco, opcional, texto } from "./formdata";
+
+const voltar = (clienteId: string, aba: string) => {
+  revalidatePath(`/c/${clienteId}`, "layout");
+  redirect(`/c/${clienteId}/inventario${aba}`);
+};
+
+/** Confere se o registro pertence ao cliente informado no formulário. */
+async function doCliente<T extends { cliente_id: string }>(registro: Promise<T | null>, clienteId: string) {
+  const r = await registro;
+  if (!r || r.cliente_id !== clienteId) throw new Error("Registro não encontrado.");
+  return r;
+}
+
+export async function salvarSistema(_e: EstadoForm, f: FormData): Promise<EstadoForm> {
+  const cliente_id = texto(f, "cliente_id");
+  const id = opcional(f, "id") ?? undefined;
+  const nome = texto(f, "nome");
+  if (!nome) return { erro: "Informe o nome do sistema." };
+  if (id) await doCliente(sistemas.obter(id), cliente_id);
+  await sistemas.salvar(
+    {
+      cliente_id,
+      nome,
+      hospedagem: opcional(f, "hospedagem"),
+      certificacoes: opcional(f, "certificacoes"),
+      responsavel_ambiente: opcional(f, "responsavel_ambiente"),
+      responsavel_operacao: opcional(f, "responsavel_operacao"),
+      localizacao: opcional(f, "localizacao"),
+      observacoes: opcional(f, "observacoes"),
+      ...lerRisco(f),
+    },
+    id,
+  );
+  voltar(cliente_id, "/sistemas");
+  return null;
+}
+
+export async function salvarFornecedor(_e: EstadoForm, f: FormData): Promise<EstadoForm> {
+  const cliente_id = texto(f, "cliente_id");
+  const id = opcional(f, "id") ?? undefined;
+  const nome = texto(f, "nome");
+  if (!nome) return { erro: "Informe o nome do fornecedor." };
+  const email = opcional(f, "dpo_email");
+  if (email && !email.includes("@")) return { erro: "E-mail do DPO inválido." };
+  if (id) await doCliente(fornecedores.obter(id), cliente_id);
+  await fornecedores.salvar(
+    {
+      cliente_id,
+      nome,
+      razao_social: opcional(f, "razao_social"),
+      cnpj: opcional(f, "cnpj"),
+      contrato: opcional(f, "contrato"),
+      area: opcional(f, "area"),
+      objeto: opcional(f, "objeto"),
+      inicio: opcional(f, "inicio"),
+      vigencia: opcional(f, "vigencia"),
+      renovacao: opcional(f, "renovacao"),
+      criticidade: opcional(f, "criticidade"),
+      tipos_dados: opcional(f, "tipos_dados"),
+      comentarios: opcional(f, "comentarios"),
+      dpo_nome: opcional(f, "dpo_nome"),
+      dpo_email: email,
+      qualificacao_tipo: opcional(f, "qualificacao_tipo"),
+      qualificacao_data: opcional(f, "qualificacao_data"),
+      qualificacao_resultado: opcional(f, "qualificacao_resultado"),
+      ...lerRisco(f),
+    },
+    id,
+  );
+  voltar(cliente_id, "/fornecedores");
+  return null;
+}
+
+export async function salvarCompartilhamento(_e: EstadoForm, f: FormData): Promise<EstadoForm> {
+  const cliente_id = texto(f, "cliente_id");
+  const id = opcional(f, "id") ?? undefined;
+  const destino = texto(f, "destino");
+  if (!destino) return { erro: "Informe quem recebe a informação." };
+  if (id) await doCliente(compartilhamentos.obter(id), cliente_id);
+  await compartilhamentos.salvar(
+    {
+      cliente_id,
+      processo_id: opcional(f, "processo_id"),
+      origem: opcional(f, "origem"),
+      destino,
+      dados: opcional(f, "dados"),
+      dados_sensiveis: f.get("dados_sensiveis") === "on",
+      meio: opcional(f, "meio"),
+      volume: opcional(f, "volume"),
+      frequencia: opcional(f, "frequencia"),
+      metodo: opcional(f, "metodo"),
+      internacional: f.get("internacional") === "on",
+      observacoes: opcional(f, "observacoes"),
+      ...lerRisco(f),
+    },
+    id,
+  );
+  voltar(cliente_id, "/compartilhamentos");
+  return null;
+}
+
+const TABELAS = { sistemas, fornecedores, compartilhamentos };
+
+export async function excluirRegistro(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  const tabela = texto(f, "tabela") as keyof typeof TABELAS;
+  const id = texto(f, "id");
+  if (!TABELAS[tabela]) throw new Error("Tabela inválida.");
+  await doCliente<{ cliente_id: string }>(TABELAS[tabela].obter(id) as Promise<{ cliente_id: string } | null>, cliente_id);
+  await TABELAS[tabela].excluir(id);
+  voltar(cliente_id, `/${tabela}`);
+}
+
+export async function excluirSistema(f: FormData) {
+  f.set("tabela", "sistemas");
+  await excluirRegistro(f);
+}
+export async function excluirFornecedor(f: FormData) {
+  f.set("tabela", "fornecedores");
+  await excluirRegistro(f);
+}
+export async function excluirCompartilhamento(f: FormData) {
+  f.set("tabela", "compartilhamentos");
+  await excluirRegistro(f);
+}
+
+export async function excluirProcessoAcao(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  const id = texto(f, "id");
+  const processos = await listarProcessos(cliente_id);
+  if (!processos.some((p) => p.id === id)) throw new Error("Processo não encontrado.");
+  await excluirProcesso(id);
+  voltar(cliente_id, "");
+}
+
+// ------------------------------------------------------------ importação
+
+export type RespostaImportacao = { erro?: string; resumo?: ResumoImportacao; importado?: boolean };
+
+async function lerPlanilha(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  if (!(await obterCliente(cliente_id))) return { erro: "Cliente não encontrado." } as const;
+  const arquivo = f.get("arquivo");
+  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha o arquivo da planilha." } as const;
+  if (!/\.xlsx$/i.test(arquivo.name)) return { erro: "Envie a planilha no formato .xlsx (Excel 2007 ou mais novo)." } as const;
+  if (arquivo.size > 8 * 1024 * 1024) return { erro: "Arquivo maior que 8 MB." } as const;
+  try {
+    const abas = lerXlsx(new Uint8Array(await arquivo.arrayBuffer()));
+    const [processos, listaSistemas, listaFornecedores] = await Promise.all([
+      listarProcessos(cliente_id),
+      sistemas.listar(cliente_id),
+      fornecedores.listar(cliente_id),
+    ]);
+    return { cliente_id, ...interpretarMdp(abas, cliente_id, { processos, sistemas: listaSistemas, fornecedores: listaFornecedores }) };
+  } catch (e) {
+    console.error(e);
+    return { erro: "Não consegui ler a planilha. Confira se é um arquivo .xlsx válido e sem senha." } as const;
+  }
+}
+
+/** Primeiro passo: lê a planilha e devolve o que seria importado, sem gravar nada. */
+export async function analisarMdp(f: FormData): Promise<RespostaImportacao> {
+  const r = await lerPlanilha(f);
+  if ("erro" in r) return { erro: r.erro };
+  return { resumo: r.resumo };
+}
+
+/** Segundo passo: lê de novo e grava. */
+export async function importarMdp(f: FormData): Promise<RespostaImportacao> {
+  const r = await lerPlanilha(f);
+  if ("erro" in r) return { erro: r.erro };
+  const n = r.resumo.novos;
+  if (n.processos + n.sistemas + n.fornecedores + n.compartilhamentos === 0) return { erro: "Não há nada novo para importar." };
+  await gravarLote(r.lote);
+  revalidatePath(`/c/${r.cliente_id}`, "layout");
+  return { resumo: r.resumo, importado: true };
+}

@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Incidente, Processo, Solicitacao } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Fornecedor, Incidente, Processo, Sistema, Solicitacao } from "../tipos";
 
 const dia = 86_400_000;
 const agora = () => Date.now();
@@ -15,6 +15,9 @@ export interface BaseDemo {
   incidentes: Incidente[];
   acoes: Acao[];
   avaliacoes: Avaliacao[];
+  sistemas: Sistema[];
+  fornecedores: Fornecedor[];
+  compartilhamentos: Compartilhamento[];
   protocolo: number;
 }
 
@@ -101,11 +104,11 @@ function criarBase(): BaseDemo {
 
   const processos: Processo[] = [
     p("p1", "c1", "Admissão de colaboradores", "Recursos Humanos", "Registro do empregado e obrigações trabalhistas e previdenciárias", "obrigacao_legal", ["Colaboradores", "Dependentes"], ["Nome", "CPF", "RG", "Endereço", "CTPS", "Dados bancários"], { retencao: "Prazo legal (até 30 anos para FGTS)", compartilhamento: "Contabilidade terceirizada, eSocial", responsavel: "Juliana — RH", atualizado_em: haDias(3) }),
-    p("p2", "c1", "Exames ocupacionais (ASO)", "Segurança do Trabalho", "Atendimento à NR-7 (PCMSO)", "tutela_saude", ["Colaboradores"], ["Nome", "CPF", "Resultado de exames", "Restrições médicas"], { dados_sensiveis: true, risco: "alto", retencao: "20 anos após desligamento", compartilhamento: "Clínica de medicina do trabalho", responsavel: "Técnico de segurança", atualizado_em: haDias(12) }),
+    p("p2", "c1", "Exames ocupacionais (ASO)", "Segurança do Trabalho", "Atendimento à NR-7 (PCMSO)", "art11_tutela_saude", ["Colaboradores"], ["Nome", "CPF", "Resultado de exames", "Restrições médicas"], { dados_sensiveis: true, risco: "alto", impacto: 5, probabilidade: 3, risco_descricao: "ASO arquivado em pasta física sem controle de acesso", acao_controle: "Guardar ASOs em armário com chave", acao_responsavel: "Técnico de segurança", retencao: "20 anos após desligamento", compartilhamento: "Clínica de medicina do trabalho", responsavel: "Técnico de segurança", atualizado_em: haDias(12) }),
     p("p3", "c1", "Controle de acesso à portaria", "Portaria", "Segurança patrimonial e controle de visitantes", "legitimo_interesse", ["Visitantes", "Prestadores de serviço"], ["Nome", "Documento", "Placa do veículo", "Imagem (CFTV)"], { retencao: "90 dias", risco: "medio", responsavel: "Supervisor de portaria" }),
     p("p4", "c1", "Cadastro de clientes para faturamento", "Comercial", "Emissão de pedidos, notas fiscais e cobrança", "contrato", ["Clientes"], ["Nome do contato", "E-mail", "Telefone"], { risco: "baixo", compartilhamento: "ERP em nuvem", transferencia_internacional: true, responsavel: "Coordenação comercial" }),
     p("p5", "c1", "Recrutamento e seleção", "Recursos Humanos", "Avaliação de candidatos para vagas abertas", "legitimo_interesse", ["Candidatos"], ["Nome", "Currículo", "Telefone", "E-mail"], { risco: "medio", retencao: "Não definido", responsavel: "Juliana — RH", atualizado_em: haDias(30) }),
-    p("p6", "c2", "Prontuário odontológico", "Clínico", "Registro do atendimento e histórico clínico do paciente", "tutela_saude", ["Clientes"], ["Nome", "CPF", "Data de nascimento", "Histórico clínico", "Imagens radiográficas"], { dados_sensiveis: true, risco: "alto", retencao: "20 anos (CFO)", responsavel: "Direção clínica" }),
+    p("p6", "c2", "Prontuário odontológico", "Clínico", "Registro do atendimento e histórico clínico do paciente", "art11_tutela_saude", ["Clientes"], ["Nome", "CPF", "Data de nascimento", "Histórico clínico", "Imagens radiográficas"], { dados_sensiveis: true, risco: "alto", retencao: "20 anos (CFO)", responsavel: "Direção clínica" }),
     p("p7", "c2", "Agendamento por WhatsApp", "Recepção", "Marcação e confirmação de consultas", "contrato", ["Clientes"], ["Nome", "Telefone"], { risco: "medio", transferencia_internacional: true, compartilhamento: "Plataforma de mensagens", responsavel: "Recepção" }),
     p("p8", "c3", "Rastreamento de motoristas", "Operações", "Monitoramento de rotas e segurança da carga", "legitimo_interesse", ["Colaboradores"], ["Nome", "Localização em tempo real", "Telemetria do veículo"], { risco: "alto", compartilhamento: "Gerenciadora de risco", responsavel: "Gerência de operações" }),
   ];
@@ -241,7 +244,26 @@ function criarBase(): BaseDemo {
     },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, protocolo: 45 };
+  const semRisco = { risco_descricao: null, impacto: null, probabilidade: null, acao_controle: null, acao_prazo: null, acao_responsavel: null };
+  const sistemas: Sistema[] = [
+    { ...semRisco, id: "si1", cliente_id: "c1", nome: "ERP (folha e financeiro)", hospedagem: "Nuvem (SaaS)", certificacoes: "ISO 27001", responsavel_ambiente: "Fornecedor do ERP", responsavel_operacao: "TI interna", localizacao: "Brasil", observacoes: null },
+    { ...semRisco, id: "si2", cliente_id: "c1", nome: "Servidor de arquivos do RH", hospedagem: "Local (servidor próprio)", certificacoes: null, responsavel_ambiente: "TI interna", responsavel_operacao: "TI interna", localizacao: "Brasil", observacoes: "Pasta compartilhada com acesso por grupo do AD", risco_descricao: "Pasta com permissões amplas herdadas", impacto: 4, probabilidade: 3, acao_controle: "Revisar permissões da pasta do RH", acao_prazo: dataEmDias(20), acao_responsavel: "TI interna" },
+    { ...semRisco, id: "si3", cliente_id: "c1", nome: "CFTV", hospedagem: "Local (servidor próprio)", certificacoes: null, responsavel_ambiente: "Empresa de segurança", responsavel_operacao: "Portaria", localizacao: "Brasil", observacoes: "Gravações por 90 dias" },
+  ];
+  const fornecedores: Fornecedor[] = [
+    { ...semRisco, id: "fo1", cliente_id: "c1", nome: "Clínica de medicina do trabalho", razao_social: null, cnpj: null, contrato: "CT-014", area: "Segurança do Trabalho", objeto: "Exames ocupacionais (PCMSO)", inicio: null, vigencia: "12 meses", renovacao: "Automática", criticidade: "Alta", tipos_dados: "Dados sensíveis (saúde)", comentarios: null, dpo_nome: null, dpo_email: null, qualificacao_tipo: null, qualificacao_data: null, qualificacao_resultado: null, risco_descricao: "Contrato sem cláusula de proteção de dados", impacto: 5, probabilidade: 3, acao_controle: "Assinar aditivo de proteção de dados", acao_prazo: dataEmDias(2), acao_responsavel: "Consultoria" },
+    { ...semRisco, id: "fo2", cliente_id: "c1", nome: "Contabilidade terceirizada", razao_social: null, cnpj: null, contrato: "CT-002", area: "Recursos Humanos", objeto: "Folha de pagamento e eSocial", inicio: null, vigencia: "Indeterminado", renovacao: null, criticidade: "Alta", tipos_dados: "Dados pessoais e sensíveis", comentarios: null, dpo_nome: "Renata Alves", dpo_email: "dpo@contabil.example", qualificacao_tipo: "Questionário", qualificacao_data: haDias(120).slice(0, 10), qualificacao_resultado: "Aprovado", impacto: 4, probabilidade: 1, risco_descricao: null, acao_controle: null, acao_prazo: null, acao_responsavel: null },
+  ];
+  processos.find((x) => x.id === "p1")!.sistema_ids = ["si1", "si2"];
+  processos.find((x) => x.id === "p1")!.fornecedor_ids = ["fo2"];
+  processos.find((x) => x.id === "p2")!.fornecedor_ids = ["fo1"];
+  processos.find((x) => x.id === "p3")!.sistema_ids = ["si3"];
+  const compartilhamentos: Compartilhamento[] = [
+    { ...semRisco, id: "co1", cliente_id: "c1", processo_id: "p1", origem: "RH", destino: "Contabilidade terceirizada", dados: "Nome, CPF, salário, dados bancários", dados_sensiveis: false, meio: "Eletrônico", volume: "21 a 100", frequencia: "Mensal", metodo: "E-mail comum", internacional: false, observacoes: null, risco_descricao: "Planilha de folha enviada por e-mail sem senha", impacto: 4, probabilidade: 4, acao_controle: "Passar a usar o portal da contabilidade", acao_prazo: dataEmDias(15), acao_responsavel: "Juliana — RH" },
+    { ...semRisco, id: "co2", cliente_id: "c1", processo_id: "p2", origem: "Segurança do Trabalho", destino: "Clínica de medicina do trabalho", dados: "Nome, CPF, função, riscos ocupacionais", dados_sensiveis: true, meio: "Eletrônico", volume: "< 6", frequencia: "Sob demanda", metodo: "Sistema (CRM, ERP, ITSM)", internacional: false, observacoes: null },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

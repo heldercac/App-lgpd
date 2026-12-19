@@ -2,12 +2,10 @@ import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/componentes/ui";
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
-import { ROTULOS, diasAte } from "@/lib/lgpd";
+import { ROTULOS, baseLegalDeSensivel, diasAte } from "@/lib/lgpd";
 import type { Processo } from "@/lib/tipos";
 import { carregarCliente } from "./carregar";
 
-// Bases legais aceitas para dados sensíveis (art. 11). Consentimento entra como "específico e destacado".
-const BASES_ART_11 = ["consentimento", "obrigacao_legal", "politicas_publicas", "pesquisa", "exercicio_direitos", "protecao_vida", "tutela_saude"];
 
 function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
   const pontos: { texto: string; href?: string }[] = [];
@@ -16,8 +14,8 @@ function pontosDeAtencao(processos: Processo[], temEncarregado: boolean) {
   for (const p of processos) {
     if (!p.retencao || /não definido/i.test(p.retencao))
       pontos.push({ texto: `“${p.nome}” sem prazo de retenção definido.`, href: `inventario/${p.id}` });
-    if (p.dados_sensiveis && !BASES_ART_11.includes(p.base_legal))
-      pontos.push({ texto: `“${p.nome}” trata dados sensíveis com base legal que não está no art. 11.`, href: `inventario/${p.id}` });
+    if (p.dados_sensiveis && !baseLegalDeSensivel(p.base_legal))
+      pontos.push({ texto: `“${p.nome}” trata dados sensíveis, mas a base legal escolhida é do art. 7º. Use uma hipótese do art. 11.`, href: `inventario/${p.id}` });
     if (p.transferencia_internacional && !p.compartilhamento)
       pontos.push({ texto: `“${p.nome}” tem transferência internacional sem o destinatário informado.`, href: `inventario/${p.id}` });
   }
