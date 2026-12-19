@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { AbasInventario, Pontuacao } from "@/componentes/inventario";
 import { Cabecalho, Etiqueta, Vazio } from "@/componentes/ui";
 import { resumirControles } from "@/lib/controles";
@@ -20,9 +20,14 @@ export default async function Sistemas({ params }: PageProps<"/c/[cliente]/inven
         titulo="Registro das operações de tratamento"
         descricao="Sistemas, bancos de dados e arquivos onde os dados pessoais são armazenados (art. 46)."
         acoes={
-          <Link href={`${base}/novo`} className="botao">
-            <Plus size={15} /> Novo sistema
-          </Link>
+          <>
+            <Link href={`${base}/classificacao`} className="botao-secundario">
+              <ListChecks size={15} /> Classificar por planilha
+            </Link>
+            <Link href={`${base}/novo`} className="botao">
+              <Plus size={15} /> Novo sistema
+            </Link>
+          </>
         }
       />
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />

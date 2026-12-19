@@ -6,6 +6,7 @@ import { criarAvaliacao, listarProcessos, obterCliente } from "@/lib/dados";
 import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
 import { interpretarPlanilha, type ResumoImportacao } from "@/lib/inventario/importar-planilha";
 import { lerXlsx } from "@/lib/inventario/xlsx";
+import { interpretarClassificacao, type ResumoClassificacao } from "@/lib/inventario/importar-classificacao";
 import { CONTROLES, type Controles, type SituacaoControle } from "@/lib/controles";
 import type { EstadoForm } from "./acoes";
 import { lerRisco, opcional, texto } from "./formdata";
@@ -239,6 +240,45 @@ export async function importarPlanilha(f: FormData): Promise<RespostaImportacao>
   if (n.processos + n.sistemas + n.fornecedores + n.compartilhamentos + r.lote.controlesExistentes.length === 0)
     return { erro: "Não há nada novo para importar." };
   await gravarLote(r.lote);
+  revalidatePath(`/c/${r.cliente_id}`, "layout");
+  return { resumo: r.resumo, importado: true };
+}
+
+// ------------------------------------------- classificação das medidas de segurança
+
+export type RespostaClassificacao = { erro?: string; resumo?: ResumoClassificacao; importado?: boolean };
+
+async function lerClassificacao(f: FormData) {
+  const cliente_id = texto(f, "cliente_id");
+  if (!(await obterCliente(cliente_id))) return { erro: "Cliente não encontrado." } as const;
+  const arquivo = f.get("arquivo");
+  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha o arquivo da planilha." } as const;
+  if (!/\.xlsx$/i.test(arquivo.name)) return { erro: "Envie a planilha no formato .xlsx (Excel 2007 ou mais novo)." } as const;
+  if (arquivo.size > 8 * 1024 * 1024) return { erro: "Arquivo maior que 8 MB." } as const;
+  try {
+    const abas = lerXlsx(new Uint8Array(await arquivo.arrayBuffer()));
+    const r = interpretarClassificacao(abas, await sistemas.listar(cliente_id), f.get("usar_sugestao") === "on");
+    if ("erro" in r) return { erro: r.erro } as const;
+    return { cliente_id, resumo: r.resumo, atualizados: r.atualizados };
+  } catch (e) {
+    console.error(e);
+    return { erro: "Não consegui ler a planilha. Confira se é um arquivo .xlsx válido e sem senha." } as const;
+  }
+}
+
+/** Primeiro passo: mostra o que muda, sem gravar. */
+export async function analisarClassificacao(f: FormData): Promise<RespostaClassificacao> {
+  const r = await lerClassificacao(f);
+  if ("erro" in r) return { erro: r.erro };
+  return { resumo: r.resumo };
+}
+
+/** Segundo passo: grava a situação de cada controle, mantendo as descrições existentes. */
+export async function importarClassificacao(f: FormData): Promise<RespostaClassificacao> {
+  const r = await lerClassificacao(f);
+  if ("erro" in r) return { erro: r.erro };
+  if (r.atualizados.size === 0) return { erro: "A planilha não muda nenhuma classificação." };
+  for (const [id, controles] of r.atualizados) await sistemas.atualizar(id, { controles });
   revalidatePath(`/c/${r.cliente_id}`, "layout");
   return { resumo: r.resumo, importado: true };
 }
