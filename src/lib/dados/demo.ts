@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal } from "../tipos";
 import { modeloDocumento } from "../documentos/modelos";
 
 const dia = 86_400_000;
@@ -21,6 +21,7 @@ export interface BaseDemo {
   compartilhamentos: Compartilhamento[];
   documentos: Documento[];
   riscos: TratamentoRisco[];
+  relatorios_mensais: RelatorioMensal[];
   protocolo: number;
 }
 
@@ -284,7 +285,7 @@ function criarBase(): BaseDemo {
   ): Acao => ({ id, cliente_id, titulo, area, prioridade, prazo: dataEmDias(prazoEmDias), situacao, responsavel, criado_em: haDias(20) });
 
   const acoes: Acao[] = [
-    a("a1", "c1", "Nomear encarregado e publicar o canal de contato no site", "Governança", "alta", -3, "concluida", "Diretoria"),
+    { ...a("a1", "c1", "Nomear encarregado e publicar o canal de contato no site", "Governança", "alta", -3, "concluida", "Diretoria"), concluida_em: haDias(4) },
     a("a2", "c1", "Definir prazo de conservação de currículos", "Recursos Humanos", "media", 6, "em_andamento", "Juliana — RH"),
     a("a3", "c1", "Revisar contrato com a clínica de medicina do trabalho", "Jurídico", "alta", 2, "a_fazer", "Consultoria"),
     a("a4", "c1", "Instalar avisos de CFTV na portaria", "Portaria", "baixa", 14, "a_fazer", "Supervisor de portaria"),
@@ -435,7 +436,7 @@ function criarBase(): BaseDemo {
     tr({ id: "r4", origem: "avulso", titulo: "Câmeras de CFTV com visão parcial do refeitório", area: "Portaria", risco_descricao: "Captação de imagem em área de descanso", impacto: 3, probabilidade: 3, resposta: "aceitar", justificativa: "Cobertura necessária para a saída de emergência.", decisao: "aceito", decidido_por: "Ricardo Alves — Diretor", decidido_em: haDias(30).slice(0, 10) }),
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, protocolo: 45 };
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

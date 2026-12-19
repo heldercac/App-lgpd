@@ -15,7 +15,7 @@ import {
   SquareGanttChart,
   FileText,
   Grid3x3,
-} from "lucide-react";
+ FileBarChart } from "lucide-react";
 import type { ComponentType } from "react";
 
 interface ClienteResumo {
@@ -66,6 +66,7 @@ const SECOES = [
   { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
   { trecho: "/incidentes", rotulo: "Incidentes e não conformidades", icone: AlertTriangle },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },
+  { trecho: "/relatorio", rotulo: "Relatório do encarregado", icone: FileBarChart },
 ];
 
 export function BarraLateral({ clientes, usuario, sair }: Props) {

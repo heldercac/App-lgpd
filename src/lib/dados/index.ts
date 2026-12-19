@@ -269,11 +269,15 @@ export async function criarAcao(dados: NovaAcao): Promise<string> {
 export async function atualizarAcao(id: string, situacao: SituacaoAcao) {
   if (MODO_DEMO) {
     const a = baseDemo().acoes.find((x) => x.id === id);
-    if (a) a.situacao = situacao;
+    if (a) Object.assign(a, { situacao, concluida_em: situacao === "concluida" ? (a.concluida_em ?? new Date().toISOString()) : null });
     return;
   }
   const sb = await criarClienteSupabase();
-  verificar(await sb.from("acoes").update({ situacao }).eq("id", id));
+  if (situacao === "concluida") {
+    // mantém a data da primeira conclusão
+    verificar(await sb.from("acoes").update({ situacao }).eq("id", id).not("concluida_em", "is", null));
+    verificar(await sb.from("acoes").update({ situacao, concluida_em: new Date().toISOString() }).eq("id", id).is("concluida_em", null));
+  } else verificar(await sb.from("acoes").update({ situacao, concluida_em: null }).eq("id", id));
 }
 
 // -------------------------------------------------------------- avaliações

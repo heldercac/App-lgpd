@@ -194,6 +194,8 @@ export interface Acao {
   prazo: string | null;
   situacao: SituacaoAcao;
   criado_em: string;
+  /** quando foi marcada como concluída */
+  concluida_em?: string | null;
 }
 
 export type NovoCliente = Omit<Cliente, "id" | "criado_em">;
@@ -203,7 +205,7 @@ export type NovaSolicitacao = Pick<
   "cliente_id" | "titular_nome" | "titular_email" | "tipo" | "descricao" | "canal"
 >;
 export type NovoIncidente = Omit<Incidente, "id" | "situacao" | "comunicado_anpd" | "comunicado_titulares">;
-export type NovaAcao = Omit<Acao, "id" | "situacao" | "criado_em">;
+export type NovaAcao = Omit<Acao, "id" | "situacao" | "criado_em" | "concluida_em">;
 
 export interface Avaliacao {
   id: string;
@@ -287,5 +289,20 @@ export interface TratamentoRisco extends AnaliseRisco {
   observacao_decisao: string | null;
   /** ação criada no plano de ação a partir deste risco */
   acao_id: string | null;
+  atualizado_em: string;
+}
+
+// ------------------------------------------------ relatório mensal do encarregado
+
+export interface RelatorioMensal {
+  id: string;
+  cliente_id: string;
+  /** "AAAA-MM" */
+  mes: string;
+  /** análise do período, escrita pelo encarregado ou pela consultoria */
+  comentarios: string | null;
+  proximos_passos: string | null;
+  emitido_em: string | null;
+  emitido_por: string | null;
   atualizado_em: string;
 }
