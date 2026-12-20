@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "../tipos";
 import { respostasIniciais, textoLegitimo } from "../legitimo-interesse";
 import { rascunhoInicial } from "../impacto";
 import { modeloDocumento } from "../documentos/modelos";
@@ -27,6 +27,7 @@ export interface BaseDemo {
   revisoes_riscos: RevisaoRiscos[];
   relatorios_impacto: RelatorioImpacto[];
   avaliacoes_legitimo_interesse: AvaliacaoLegitimoInteresse[];
+  transferencias_internacionais: TransferenciaInternacional[];
   protocolo: number;
 }
 
@@ -553,7 +554,47 @@ function criarBase(): BaseDemo {
   };
   lia.versoes = [{ versao: 1, aprovado_em: lia.aprovado_em!, aprovado_por: lia.aprovado_por, conteudo: textoLegitimo(lia, c1, p3) }];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], protocolo: 45 };
+  // Transferência internacional do cadastro de clientes (ERP em nuvem com servidores fora do Brasil):
+  // cláusulas-padrão escolhidas, mas ainda sem data de inclusão no contrato
+  const transferencias_internacionais: TransferenciaInternacional[] = [
+    {
+      id: "ti1",
+      cliente_id: "c1",
+      processo_ids: ["p4"],
+      destinatario: "Fornecedor do ERP em nuvem",
+      fornecedor_id: null,
+      sistema_id: null,
+      paises: "Estados Unidos",
+      papel_destinatario: "operador",
+      dados: "Nome do contato, e-mail e telefone de clientes",
+      dados_sensiveis: false,
+      finalidade: "Hospedagem do ERP usado para pedidos, notas fiscais e cobrança",
+      mecanismo: "clausulas_padrao",
+      mecanismo_detalhe: "Contrato de licença renovado anualmente; aditivo com as cláusulas-padrão enviado ao fornecedor.",
+      instrumento_em: null,
+      respostas: {
+        destino: { resposta: "parcial", observacao: "O fornecedor informou os EUA, mas não a lista de subcontratados." },
+        minimos: { resposta: "sim", observacao: null },
+        instrumento: { resposta: "parcial", observacao: "Contrato sem cláusula de devolução dos dados." },
+        criptografia: { resposta: "sim", observacao: "Criptografia em trânsito e em repouso, segundo o fornecedor." },
+        acesso_governo: { resposta: "parcial", observacao: "Há leis de acesso por autoridades; dados de baixo risco." },
+        incidentes: { resposta: null, observacao: null },
+        direitos: { resposta: "sim", observacao: null },
+        transparencia: { resposta: "nao", observacao: "Aviso de privacidade não cita a transferência." },
+        registro: { resposta: "sim", observacao: null },
+      },
+      medidas: "Obter do fornecedor a lista de subcontratados e países\nIncluir a transferência e o país no aviso de privacidade",
+      conclusao: null,
+      avaliado_em: haDias(20).slice(0, 10),
+      avaliado_por: "Consultoria",
+      proxima_revisao: dataEmDias(345),
+      acao_ids: [],
+      criado_em: haDias(20),
+      atualizado_em: haDias(20),
+    },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

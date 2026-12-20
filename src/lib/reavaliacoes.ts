@@ -1,9 +1,9 @@
 // Reavaliações periódicas do programa de governança (art. 50, § 2º, I, h: monitoramento contínuo
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
-import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse } from "./tipos";
+import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo" | "transferencia";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -14,6 +14,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   riscos: { rotulo: "Mapa de riscos", regra: "Revisão semestral, com propostas em até 30 dias" },
   impacto: { rotulo: "Relatório de impacto", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
   legitimo: { rotulo: "Legítimo interesse", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
+  transferencia: { rotulo: "Transferência internacional", regra: "12 meses após a avaliação, ou a data definida nela" },
 };
 
 export const SITUACOES_REAVALIACAO: Record<SituacaoReavaliacao, { rotulo: string; tom: "perigo" | "alerta" | "info" | "ok" }> = {
@@ -44,6 +45,7 @@ export interface FontesReavaliacao {
   revisoesRiscos?: RevisaoRiscos[];
   relatoriosImpacto?: RelatorioImpacto[];
   avaliacoesLegitimo?: AvaliacaoLegitimoInteresse[];
+  transferencias?: TransferenciaInternacional[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -167,6 +169,19 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       detalhe: `Versão ${li.versao}, aprovada em ${br(li.aprovado_em ?? li.atualizado_em)}${li.situacao !== "aprovado" ? " · nova versão em elaboração" : ""}`,
       situacao: situacao(li.proxima_revisao),
       href: `legitimo-interesse/${li.id}`,
+    });
+  }
+
+  for (const t of f.transferencias ?? []) {
+    if (!t.proxima_revisao) continue;
+    r.push({
+      tipo: "transferencia",
+      cliente_id: f.cliente_id,
+      data: t.proxima_revisao,
+      titulo: `${t.destinatario}${t.paises ? ` (${t.paises})` : ""}`,
+      detalhe: t.avaliado_em ? `Avaliada em ${br(t.avaliado_em)}` : "Sem avaliação registrada",
+      situacao: situacao(t.proxima_revisao),
+      href: `transferencias/${t.id}`,
     });
   }
 

@@ -442,3 +442,37 @@ export interface AvaliacaoLegitimoInteresse {
   criado_em: string;
   atualizado_em: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Transferência internacional de dados (arts. 33 a 36; Res. CD/ANPD nº 19/2024)
+
+export interface TransferenciaInternacional {
+  id: string;
+  cliente_id: string;
+  processo_ids: string[];
+  /** quem recebe os dados no exterior */
+  destinatario: string;
+  fornecedor_id: string | null;
+  sistema_id: string | null;
+  /** país ou países de destino, inclusive onde estão os subcontratados */
+  paises: string | null;
+  /** papel do destinatário */
+  papel_destinatario: "operador" | "controlador" | null;
+  dados: string | null;
+  dados_sensiveis: boolean;
+  finalidade: string | null;
+  /** id de MECANISMOS (art. 33) */
+  mecanismo: string | null;
+  mecanismo_detalhe: string | null;
+  /** data em que o instrumento (cláusulas, contrato, consentimento) foi assinado ou incluído */
+  instrumento_em: string | null;
+  respostas: Record<string, { resposta: "sim" | "parcial" | "nao" | null; observacao: string | null }>;
+  medidas: string | null;
+  conclusao: string | null;
+  avaliado_em: string | null;
+  avaliado_por: string | null;
+  proxima_revisao: string | null;
+  acao_ids: string[];
+  criado_em: string;
+  atualizado_em: string;
+}
