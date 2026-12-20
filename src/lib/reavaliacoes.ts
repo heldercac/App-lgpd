@@ -1,9 +1,9 @@
 // Reavaliações periódicas do programa de governança (art. 50, § 2º, I, h: monitoramento contínuo
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
-import type { Avaliacao, Documento, Fornecedor, Processo, RevisaoRiscos } from "./tipos";
+import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -12,6 +12,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   diagnostico: { rotulo: "Diagnóstico", regra: "12 meses após o último diagnóstico respondido" },
   registro: { rotulo: "Registro das operações", regra: "Cada operação revisada pelo menos a cada 12 meses" },
   riscos: { rotulo: "Mapa de riscos", regra: "Revisão semestral, com propostas em até 30 dias" },
+  impacto: { rotulo: "Relatório de impacto", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
 };
 
 export const SITUACOES_REAVALIACAO: Record<SituacaoReavaliacao, { rotulo: string; tom: "perigo" | "alerta" | "info" | "ok" }> = {
@@ -40,6 +41,7 @@ export interface FontesReavaliacao {
   avaliacoes: Avaliacao[];
   processos: Processo[];
   revisoesRiscos?: RevisaoRiscos[];
+  relatoriosImpacto?: RelatorioImpacto[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -134,6 +136,20 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       r.push({ tipo: "riscos", cliente_id: f.cliente_id, data: ultima.proxima_em, titulo: "Revisão do mapa de riscos", detalhe: `Última em ${br(ultima.realizada_em)}`, situacao: situacao(ultima.proxima_em), href: "riscos/revisoes" });
     else if (temRiscos)
       r.push({ tipo: "riscos", cliente_id: f.cliente_id, data: hoje, titulo: "Revisão do mapa de riscos", detalhe: "Nenhuma revisão registrada", situacao: "vencida", href: "riscos/revisoes" });
+  }
+
+  // Relatórios de impacto aprovados: revisão na data marcada na aprovação
+  for (const ri of f.relatoriosImpacto ?? []) {
+    if (!ri.versao || !ri.proxima_revisao) continue;
+    r.push({
+      tipo: "impacto",
+      cliente_id: f.cliente_id,
+      data: ri.proxima_revisao,
+      titulo: ri.codigo ? `${ri.codigo} · ${ri.titulo}` : ri.titulo,
+      detalhe: `Versão ${ri.versao}, aprovada em ${br(ri.aprovado_em ?? ri.atualizado_em)}${ri.situacao !== "aprovado" ? " · nova versão em elaboração" : ""}`,
+      situacao: situacao(ri.proxima_revisao),
+      href: `impacto/${ri.id}`,
+    });
   }
 
   return r.sort((a, b) => a.data.localeCompare(b.data));

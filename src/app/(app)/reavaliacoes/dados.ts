@@ -1,6 +1,6 @@
 import "server-only";
 import { listarAvaliacoes, listarProcessos } from "@/lib/dados";
-import { documentos, fornecedores, revisoesRiscos } from "@/lib/dados/inventario";
+import { documentos, fornecedores, relatoriosImpacto, revisoesRiscos } from "@/lib/dados/inventario";
 import { reavaliacoesDoCliente, JANELA_PADRAO } from "@/lib/reavaliacoes";
 import type { Cliente } from "@/lib/tipos";
 
@@ -9,14 +9,15 @@ export async function carregarReavaliacoes(clientes: Cliente[], hoje: string, ja
   const ativos = clientes.filter((c) => c.situacao !== "pausado");
   const listas = await Promise.all(
     ativos.map(async (c) => {
-      const [f, d, a, p, rv] = await Promise.all([
+      const [f, d, a, p, rv, ri] = await Promise.all([
         fornecedores.listar(c.id),
         documentos.listar(c.id),
         listarAvaliacoes(c.id),
         listarProcessos(c.id),
         revisoesRiscos.listar(c.id),
+        relatoriosImpacto.listar(c.id),
       ]);
-      return reavaliacoesDoCliente({ cliente_id: c.id, fornecedores: f, documentos: d, avaliacoes: a, processos: p, revisoesRiscos: rv }, hoje, janela);
+      return reavaliacoesDoCliente({ cliente_id: c.id, fornecedores: f, documentos: d, avaliacoes: a, processos: p, revisoesRiscos: rv, relatoriosImpacto: ri }, hoje, janela);
     }),
   );
   return listas.flat();

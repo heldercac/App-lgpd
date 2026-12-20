@@ -343,3 +343,65 @@ export interface RevisaoRiscos {
   registrado_por: string | null;
   criado_em: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Relatório de impacto à proteção de dados pessoais (arts. 5º, XVII, e 38)
+
+export type SituacaoRelatorioImpacto = "rascunho" | "em_revisao" | "aprovado";
+
+export interface RiscoImpacto {
+  id: string;
+  /** id do catálogo (lib/impacto.ts) ou "livre" */
+  origem: string;
+  descricao: string;
+  /** como o risco pode se concretizar neste tratamento */
+  causa: string | null;
+  impacto: number | null;
+  probabilidade: number | null;
+  medidas: string | null;
+  /** medidas já adotadas ou ainda planejadas */
+  medidas_situacao: "adotadas" | "planejadas" | null;
+  impacto_residual: number | null;
+  probabilidade_residual: number | null;
+  responsavel: string | null;
+  prazo: string | null;
+}
+
+export interface VersaoImpacto {
+  versao: number;
+  aprovado_em: string;
+  aprovado_por: string | null;
+  conteudo: string;
+}
+
+export interface RelatorioImpacto {
+  id: string;
+  cliente_id: string;
+  titulo: string;
+  codigo: string | null;
+  processo_ids: string[];
+  /** ids de MOTIVOS_IMPACTO */
+  motivos: string[];
+  /** ids de CRITERIOS_ALTO_RISCO marcados */
+  criterios: string[];
+  natureza: string | null;
+  escopo: string | null;
+  contexto: string | null;
+  finalidade: string | null;
+  necessidade: string | null;
+  seguranca: string | null;
+  partes_consultadas: string | null;
+  riscos: RiscoImpacto[];
+  conclusao: string | null;
+  parecer_encarregado: string | null;
+  situacao: SituacaoRelatorioImpacto;
+  /** última versão aprovada (0 = nunca aprovado) */
+  versao: number;
+  aprovado_em: string | null;
+  aprovado_por: string | null;
+  proxima_revisao: string | null;
+  versoes: VersaoImpacto[];
+  acao_ids: string[];
+  criado_em: string;
+  atualizado_em: string;
+}

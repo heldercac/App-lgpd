@@ -1,6 +1,7 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto } from "../tipos";
+import { rascunhoInicial } from "../impacto";
 import { modeloDocumento } from "../documentos/modelos";
 
 const dia = 86_400_000;
@@ -23,6 +24,7 @@ export interface BaseDemo {
   riscos: TratamentoRisco[];
   relatorios_mensais: RelatorioMensal[];
   revisoes_riscos: RevisaoRiscos[];
+  relatorios_impacto: RelatorioImpacto[];
   protocolo: number;
 }
 
@@ -473,7 +475,40 @@ function criarBase(): BaseDemo {
     },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, protocolo: 45 };
+  // Relatório de impacto em elaboração para os exames ocupacionais (dado sensível de saúde)
+  const rascunho = rascunhoInicial({
+    cliente: c1,
+    processos: processos.filter((x) => x.id === "p2"),
+    sistemas: sistemas.filter((x) => x.cliente_id === "c1"),
+    fornecedores: fornecedores.filter((x) => x.cliente_id === "c1"),
+    compartilhamentos: compartilhamentos.filter((x) => x.cliente_id === "c1"),
+  });
+  const avaliar = [
+    { impacto: 5, probabilidade: 3, impacto_residual: 5, probabilidade_residual: 1 },
+    { impacto: 4, probabilidade: 3, impacto_residual: 4, probabilidade_residual: 2 },
+  ];
+  rascunho.riscos.forEach((x, i) => Object.assign(x, avaliar[i] ?? {}));
+  const relatorios_impacto: RelatorioImpacto[] = [
+    {
+      ...rascunho,
+      id: "ri1",
+      cliente_id: "c1",
+      titulo: "Exames ocupacionais e saúde do trabalhador",
+      codigo: "RIPD-01",
+      processo_ids: ["p2"],
+      situacao: "rascunho",
+      versao: 0,
+      aprovado_em: null,
+      aprovado_por: null,
+      proxima_revisao: null,
+      versoes: [],
+      acao_ids: [],
+      criado_em: haDias(6),
+      atualizado_em: haDias(2),
+    },
+  ];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };
