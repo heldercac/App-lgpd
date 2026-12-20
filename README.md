@@ -18,6 +18,7 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Papel do terceiro** | Arts. 5º, VI, VII e XVI, 7º, § 5º, 9º, V, e 42, § 1º, II. Cada empresa que recebe dados é marcada como **operador**, **controlador** (uso compartilhado) ou **controlador conjunto**, com perguntas de apoio para decidir. O papel define o instrumento: aditivo de proteção de dados (operador), **cláusula de uso compartilhado** (controlador) ou **acordo de controladoria conjunta**, cada um com minuta própria para imprimir. A ficha do controlador lista os registros de uso compartilhado com destino a ele. A coluna “Papel” da planilha de importação é lida se existir (padrão: operador). |
 | **Mapa de riscos** | Art. 50, § 2º, I, d. Junta num só mapa as análises de risco das operações de tratamento, do uso compartilhado, dos sistemas e dos operadores, mais riscos avulsos (governança, pessoas, ambiente físico). Matriz 5 × 5 inerente e residual com filtro por célula, resposta ao risco (mitigar, transferir, evitar, aceitar), risco residual e **decisão da diretoria**: risco residual acima de baixo só pode ser aceito por ela. A ação de tratamento vai para o plano de ação com um clique. Relatório à diretoria para imprimir, com campo de decisão e assinatura, e exportação em Excel. Alertas na visão geral. |
 | **Relatório de impacto** | Arts. 5º, XVII, 10, § 3º, e 38. **Triagem** das operações do registro pelos critérios de alto risco da Res. CD/ANPD nº 2/2022, art. 4º (ao menos um geral e um específico), mais legítimo interesse e dado sensível: alto risco provável, recomendado ou não indicado. O **rascunho é montado com o registro** (natureza, escopo, contexto, finalidade, necessidade, sistemas e medidas de segurança avaliadas, terceiros e uso compartilhado) e já traz riscos sugeridos de um catálogo próprio de 14 riscos aos titulares. Cada risco tem avaliação inerente e residual (5 × 5), medidas adotadas ou planejadas, responsável e prazo. Mostra o que falta para aprovar com base no mínimo do art. 38, parágrafo único; aprovação com **versões** guardadas, medidas planejadas enviadas ao plano, impressão e Word. Alertas na visão geral e revisão nas reavaliações (padrão: 12 meses). |
+| **Legítimo interesse** | Arts. 7º, IX, e 10. Avaliação (teste de balanceamento) de cada operação baseada no legítimo interesse, em três fases: **finalidade** (interesse lícito, concreto, finalidade definida, sem dado sensível), **necessidade** (só os dados estritamente necessários, sem meio menos intrusivo, sem outra hipótese mais adequada) e **balanceamento** (expectativa do titular, vulneráveis e relação de emprego, dano, monitoramento, transparência, oposição, segurança). 15 perguntas com justificativa; as que o registro permite deduzir vêm marcadas. Resultado indicado (favorável, favorável com salvaguardas ou desfavorável; resposta impeditiva leva a desfavorável), conclusão e parecer do encarregado, aprovação com versões, salvaguardas enviadas ao plano, impressão e Word. Alertas na visão geral e na ficha da operação; revisão nas reavaliações (padrão: 12 meses). |
 | **Documentos** | Arts. 9º, 41 e 50. Biblioteca por cliente com 7 modelos próprios: política de privacidade, termo de consentimento, termos de confidencialidade (colaborador e terceiros), cláusula contratual de proteção de dados, ato de indicação do encarregado e programa de governança em privacidade. A política, o termo de consentimento e o programa são **montados com o registro das operações** (dados, finalidades, bases legais, uso compartilhado, transferência internacional). Campos que faltam ficam marcados como [[a preencher]]. Fluxo rascunho → em revisão → aprovado, com **versões e histórico**, revisão periódica (alerta de revisão vencida na visão geral), edição com pré-visualização, impressão/PDF e download em **Word (.docx)**. |
 | **Solicitações de titulares** | Protocolo automático, prazo de 15 dias contado sozinho, registro de resposta ou indeferimento. |
 | **Portal do titular** | Página pública por cliente (`/portal/<cliente>`) onde o titular faz o pedido e recebe o protocolo. |
@@ -48,7 +49,7 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`, `0010_revisoes_riscos.sql`, `0011_papel_terceiros.sql`, `0012_relatorio_impacto.sql`). Quem já tinha rodado as anteriores executa só as novas.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`, `0010_revisoes_riscos.sql`, `0011_papel_terceiros.sql`, `0012_relatorio_impacto.sql`, `0013_legitimo_interesse.sql`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
@@ -111,6 +112,8 @@ aparecem nas telas. Nomes de marca de outras ferramentas não são usados.
 | Revisão do mapa de riscos | Art. 50, § 2º, I, d e h | Gestão de riscos semestral, análise crítica de riscos |
 | Relatório de impacto à proteção de dados pessoais | Arts. 5º, XVII, e 38 | RIPD, DPIA, AIPD |
 | Tratamento de alto risco (critérios geral e específico) | — (Res. CD/ANPD nº 2/2022, art. 4º) | — |
+| Avaliação de legítimo interesse (teste de balanceamento) | — (termo do guia da ANPD; base nos arts. 7º, IX, e 10) | LIA, teste de proporcionalidade |
+| Salvaguardas | — (termo do guia da ANPD; art. 10, § 2º, e art. 7º, IX) | Medidas mitigadoras |
 | Risco inerente e residual | — (termo de gestão de riscos) | — |
 | Mapa de riscos (riscos à privacidade) | Art. 50, § 2º, I, d | Mapa de riscos, matriz de riscos |
 | Programa de governança em privacidade | Art. 50, § 2º | Manual do sistema de gestão LGPD |
@@ -134,7 +137,7 @@ Módulos com sigla de mercado:
 
 ## Próximos módulos sugeridos
 
-- Teste de legítimo interesse (LIA, arts. 7º, IX, e 10) e avaliação de transferência internacional (TIA, arts. 33 a 36)
+- Avaliação de transferência internacional (TIA, arts. 33 a 36; Res. CD/ANPD nº 19/2024)
 - Treinamentos e conscientização com lista de presença e certificado (art. 50, § 2º, I, g)
 - Banner de cookies e registro de consentimentos (arts. 7º, I, e 8º)
 - Assistente com IA para sugerir hipótese legal e redigir rascunhos de RIPD

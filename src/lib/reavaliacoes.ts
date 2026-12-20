@@ -1,9 +1,9 @@
 // Reavaliações periódicas do programa de governança (art. 50, § 2º, I, h: monitoramento contínuo
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
-import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos } from "./tipos";
+import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -13,6 +13,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   registro: { rotulo: "Registro das operações", regra: "Cada operação revisada pelo menos a cada 12 meses" },
   riscos: { rotulo: "Mapa de riscos", regra: "Revisão semestral, com propostas em até 30 dias" },
   impacto: { rotulo: "Relatório de impacto", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
+  legitimo: { rotulo: "Legítimo interesse", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
 };
 
 export const SITUACOES_REAVALIACAO: Record<SituacaoReavaliacao, { rotulo: string; tom: "perigo" | "alerta" | "info" | "ok" }> = {
@@ -42,6 +43,7 @@ export interface FontesReavaliacao {
   processos: Processo[];
   revisoesRiscos?: RevisaoRiscos[];
   relatoriosImpacto?: RelatorioImpacto[];
+  avaliacoesLegitimo?: AvaliacaoLegitimoInteresse[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -149,6 +151,22 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       detalhe: `Versão ${ri.versao}, aprovada em ${br(ri.aprovado_em ?? ri.atualizado_em)}${ri.situacao !== "aprovado" ? " · nova versão em elaboração" : ""}`,
       situacao: situacao(ri.proxima_revisao),
       href: `impacto/${ri.id}`,
+    });
+  }
+
+  // Avaliações de legítimo interesse aprovadas, enquanto a operação ainda usa essa hipótese legal
+  for (const li of f.avaliacoesLegitimo ?? []) {
+    if (!li.versao || !li.proxima_revisao) continue;
+    const p = f.processos.find((x) => x.id === li.processo_id);
+    if (!p || p.base_legal !== "legitimo_interesse") continue;
+    r.push({
+      tipo: "legitimo",
+      cliente_id: f.cliente_id,
+      data: li.proxima_revisao,
+      titulo: li.titulo,
+      detalhe: `Versão ${li.versao}, aprovada em ${br(li.aprovado_em ?? li.atualizado_em)}${li.situacao !== "aprovado" ? " · nova versão em elaboração" : ""}`,
+      situacao: situacao(li.proxima_revisao),
+      href: `legitimo-interesse/${li.id}`,
     });
   }
 

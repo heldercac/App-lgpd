@@ -405,3 +405,40 @@ export interface RelatorioImpacto {
   criado_em: string;
   atualizado_em: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Avaliação de legítimo interesse (arts. 7º, IX, e 10): teste em três fases
+
+export type RespostaLegitimo = "sim" | "parcial" | "nao";
+export type ConclusaoLegitimo = "favoravel" | "favoravel_salvaguardas" | "desfavoravel";
+
+export interface VersaoLegitimo {
+  versao: number;
+  aprovado_em: string;
+  aprovado_por: string | null;
+  conteudo: string;
+}
+
+export interface AvaliacaoLegitimoInteresse {
+  id: string;
+  cliente_id: string;
+  processo_id: string;
+  titulo: string;
+  /** de quem é o interesse: do próprio controlador ou de terceiro (art. 7º, IX) */
+  interessado: "controlador" | "terceiro";
+  /** qual é o interesse e o benefício esperado */
+  interesse: string | null;
+  respostas: Record<string, { resposta: RespostaLegitimo | null; justificativa: string | null }>;
+  salvaguardas: string | null;
+  conclusao: ConclusaoLegitimo | null;
+  parecer: string | null;
+  situacao: "rascunho" | "aprovado";
+  versao: number;
+  aprovado_em: string | null;
+  aprovado_por: string | null;
+  proxima_revisao: string | null;
+  versoes: VersaoLegitimo[];
+  acao_ids: string[];
+  criado_em: string;
+  atualizado_em: string;
+}

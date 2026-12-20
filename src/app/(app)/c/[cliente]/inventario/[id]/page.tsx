@@ -4,7 +4,8 @@ import { Cabecalho, Etiqueta } from "@/componentes/ui";
 import { INDICACOES, SITUACOES_IMPACTO, triar } from "@/lib/impacto";
 import { BotaoExcluir } from "@/componentes/inventario";
 import { obterProcesso } from "@/lib/dados";
-import { fornecedores, relatoriosImpacto, sistemas } from "@/lib/dados/inventario";
+import { avaliacoesLegitimo, fornecedores, relatoriosImpacto, sistemas } from "@/lib/dados/inventario";
+import { CONCLUSOES } from "@/lib/legitimo-interesse";
 import { excluirProcessoAcao } from "@/app/(app)/acoes-inventario";
 import { formatarData } from "@/lib/lgpd";
 import { carregarCliente } from "../../carregar";
@@ -17,7 +18,13 @@ export default async function EditarProcesso({ params }: PageProps<"/c/[cliente]
   const { id } = await params;
   const processo = await obterProcesso(id);
   if (!processo || processo.cliente_id !== cliente.id) notFound();
-  const [listaSistemas, listaFornecedores, impactos] = await Promise.all([sistemas.listar(cliente.id), fornecedores.listar(cliente.id), relatoriosImpacto.listar(cliente.id)]);
+  const [listaSistemas, listaFornecedores, impactos, legitimos] = await Promise.all([
+    sistemas.listar(cliente.id),
+    fornecedores.listar(cliente.id),
+    relatoriosImpacto.listar(cliente.id),
+    avaliacoesLegitimo.listar(cliente.id),
+  ]);
+  const legitimo = legitimos.find((a) => a.processo_id === processo.id);
   const triagem = triar(processo);
   const impacto = impactos.find((r) => r.processo_ids.includes(processo.id));
   return (
@@ -44,6 +51,30 @@ export default async function EditarProcesso({ params }: PageProps<"/c/[cliente]
               <span className="text-tinta-2">Ainda não elaborado.</span>
               <Link href={`/c/${cliente.id}/impacto/novo?processo=${processo.id}`} className="link">
                 Elaborar
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+      {(legitimo || processo.base_legal === "legitimo_interesse") && (
+        <div className="painel mb-6 flex max-w-3xl flex-wrap items-center gap-3 px-4 py-3 text-[13.5px]">
+          <span className="font-medium">Legítimo interesse</span>
+          {legitimo ? (
+            <>
+              {legitimo.versao > 0 && legitimo.conclusao ? (
+                <Etiqueta tom={CONCLUSOES[legitimo.conclusao].tom}>{CONCLUSOES[legitimo.conclusao].rotulo}</Etiqueta>
+              ) : (
+                <Etiqueta tom="neutro">Rascunho</Etiqueta>
+              )}
+              <Link href={`/c/${cliente.id}/legitimo-interesse/${legitimo.id}`} className="link">
+                Abrir avaliação
+              </Link>
+            </>
+          ) : (
+            <>
+              <Etiqueta tom="alerta">Sem avaliação</Etiqueta>
+              <Link href={`/c/${cliente.id}/legitimo-interesse/novo?processo=${processo.id}`} className="link">
+                Avaliar
               </Link>
             </>
           )}

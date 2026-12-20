@@ -1,6 +1,7 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse } from "../tipos";
+import { respostasIniciais, textoLegitimo } from "../legitimo-interesse";
 import { rascunhoInicial } from "../impacto";
 import { modeloDocumento } from "../documentos/modelos";
 
@@ -25,6 +26,7 @@ export interface BaseDemo {
   relatorios_mensais: RelatorioMensal[];
   revisoes_riscos: RevisaoRiscos[];
   relatorios_impacto: RelatorioImpacto[];
+  avaliacoes_legitimo_interesse: AvaliacaoLegitimoInteresse[];
   protocolo: number;
 }
 
@@ -508,7 +510,50 @@ function criarBase(): BaseDemo {
     },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, protocolo: 45 };
+  // Avaliação de legítimo interesse da portaria (câmeras e registro de visitantes), aprovada há cerca de 10 meses
+  const p3 = processos.find((x) => x.id === "p3")!;
+  const resp = respostasIniciais(p3);
+  const j = (resposta: "sim" | "parcial" | "nao", justificativa: string) => ({ resposta, justificativa });
+  Object.assign(resp, {
+    licito: j("sim", "Segurança patrimonial e das pessoas no site industrial."),
+    concreto: j("sim", "Histórico de furtos de sucata no pátio em 2025."),
+    finalidade: j("sim", "Controle de entrada e prevenção de furtos, definida na política de segurança."),
+    beneficio: j("sim", "Também protege visitantes e prestadores dentro da fábrica."),
+    minimos: j("parcial", "A cópia do documento de identidade não é necessária: basta o número."),
+    menos_intrusivo: j("sim", "Rondas sem câmeras não cobrem o pátio à noite."),
+    outra_base: j("nao", "Não há obrigação legal nem contrato com o visitante."),
+    expectativa: j("sim", "Placas de aviso na entrada; prática comum em indústrias."),
+    vulneraveis: j("nao", "Visitantes e prestadores adultos."),
+    dano: j("nao", "Imagens usadas só para segurança."),
+    monitoramento: j("parcial", "Câmeras fixas na portaria e no pátio, sem reconhecimento facial."),
+    transparencia: j("parcial", "Há placas, mas sem o contato do encarregado."),
+    oposicao: j("sim", "O visitante pode pedir para ser atendido fora da área filmada."),
+    seguranca: j("sim", "Gravador em sala fechada, acesso só da segurança, retenção de 90 dias."),
+  });
+  const lia: AvaliacaoLegitimoInteresse = {
+    id: "li1",
+    cliente_id: "c1",
+    processo_id: "p3",
+    titulo: "Controle de acesso à portaria",
+    interessado: "controlador",
+    interesse: "Proteger o patrimônio e as pessoas na portaria e no pátio, controlando quem entra na fábrica.",
+    respostas: resp,
+    salvaguardas: "Deixar de copiar o documento de identidade, anotando só o número\nIncluir o contato do encarregado nas placas de aviso",
+    conclusao: "favoravel_salvaguardas",
+    parecer: "De acordo. As salvaguardas devem estar implantadas em até 60 dias.",
+    situacao: "aprovado",
+    versao: 1,
+    aprovado_em: haDias(320).slice(0, 10),
+    aprovado_por: "Ricardo Alves (diretoria)",
+    proxima_revisao: dataEmDias(45),
+    versoes: [],
+    acao_ids: [],
+    criado_em: haDias(330),
+    atualizado_em: haDias(320),
+  };
+  lia.versoes = [{ versao: 1, aprovado_em: lia.aprovado_em!, aprovado_por: lia.aprovado_por, conteudo: textoLegitimo(lia, c1, p3) }];
+
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

@@ -4,7 +4,7 @@ import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/component
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { ROTULOS, baseLegalDeSensivel, diasAte, formatarData } from "@/lib/lgpd";
-import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores, relatoriosImpacto, revisoesRiscos } from "@/lib/dados/inventario";
+import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores, avaliacoesLegitimo, relatoriosImpacto, revisoesRiscos } from "@/lib/dados/inventario";
 import { triar } from "@/lib/impacto";
 import { situacaoOperador } from "@/lib/operadores";
 import type { Avaliacao, Documento, Fornecedor, Processo } from "@/lib/tipos";
@@ -72,21 +72,29 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
   if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
   // registro das operações e diagnóstico (operadores e documentos já entram nos pontos acima)
-  const [revisoes, impactos] = await Promise.all([revisoesRiscos.listar(cliente.id), relatoriosImpacto.listar(cliente.id)]);
+  const [revisoes, impactos, legitimos] = await Promise.all([revisoesRiscos.listar(cliente.id), relatoriosImpacto.listar(cliente.id), avaliacoesLegitimo.listar(cliente.id)]);
+  for (const p of processos.filter((x) => x.base_legal === "legitimo_interesse")) {
+    const li = legitimos.find((x) => x.processo_id === p.id && x.versao > 0);
+    if (!li) pontos.push({ texto: `“${p.nome}” usa legítimo interesse sem avaliação aprovada (arts. 7º, IX, e 10).`, href: `legitimo-interesse/novo?processo=${p.id}` });
+    else if (li.conclusao === "desfavoravel")
+      pontos.push({ texto: `Avaliação de legítimo interesse de “${p.nome}” é desfavorável: troque a hipótese legal ou interrompa o tratamento.`, href: `legitimo-interesse/${li.id}` });
+  }
   for (const p of processos) {
     if (!triar(p).altoRisco) continue;
     const ri = impactos.find((x) => x.processo_ids.includes(p.id));
     if (!ri) pontos.push({ texto: `“${p.nome}” tem critérios de alto risco e não tem relatório de impacto (art. 38).`, href: `impacto/novo?processo=${p.id}` });
     else if (!ri.versao) pontos.push({ texto: `Relatório de impacto de “${p.nome}” ainda não foi aprovado.`, href: `impacto/${ri.id}` });
   }
-  const revisaoMapa = { cliente_id: cliente.id, fornecedores: operadores, documentos: [], avaliacoes, processos, revisoesRiscos: revisoes, relatoriosImpacto: impactos };
+  const revisaoMapa = { cliente_id: cliente.id, fornecedores: operadores, documentos: [], avaliacoes, processos, revisoesRiscos: revisoes, relatoriosImpacto: impactos, avaliacoesLegitimo: legitimos };
   for (const r of reavaliacoesDoCliente(revisaoMapa, diaDe(new Date()))) {
     if (r.situacao !== "vencida" || r.tipo === "operador" || r.tipo === "documento") continue;
     pontos.push({
       texto:
         r.tipo === "diagnostico"
           ? "Diagnóstico de maturidade com mais de 12 meses: refaça para medir a evolução."
-          : r.tipo === "impacto"
+          : r.tipo === "legitimo"
+            ? `Avaliação de legítimo interesse “${r.titulo}” com revisão vencida desde ${formatarData(`${r.data}T12:00:00`)}.`
+            : r.tipo === "impacto"
             ? `Relatório de impacto “${r.titulo}” com revisão vencida desde ${formatarData(`${r.data}T12:00:00`)}.`
             : r.tipo === "riscos"
             ? r.detalhe === "Nenhuma revisão registrada"
