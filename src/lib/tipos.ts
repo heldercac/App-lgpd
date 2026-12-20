@@ -122,7 +122,10 @@ export interface Fornecedor extends AnaliseRisco {
   qualificacao_tipo: string | null;
   qualificacao_data: string | null;
   qualificacao_resultado: string | null;
-  /** Aditivo contratual de proteção de dados (art. 39) */
+  /** Papel do terceiro: operador (padrão), controlador ou controlador conjunto (lib/agentes.ts) */
+  papel?: "operador" | "controlador" | "controlador_conjunto" | null;
+  /** Instrumento contratual: aditivo de proteção de dados (operador), cláusula de uso compartilhado
+   *  (controlador) ou acordo de controladoria conjunta */
   aditivo_enviado_em?: string | null;
   aditivo_assinado_em?: string | null;
 }

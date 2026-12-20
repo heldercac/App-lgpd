@@ -2,6 +2,7 @@ import { Formulario } from "@/componentes/formulario";
 import { CampoRisco } from "@/componentes/inventario";
 import { Campo } from "@/componentes/ui";
 import { AREAS, CRITICIDADES, FREQUENCIAS, HOSPEDAGENS, MEIOS, METODOS_TRANSFERENCIA, VOLUMES } from "@/lib/lgpd";
+import { EXEMPLOS_PAPEL, PAPEIS_TERCEIRO, PERGUNTAS_PAPEL, papelDe, type Papel } from "@/lib/agentes";
 import type { Compartilhamento, Fornecedor, Processo, Sistema } from "@/lib/tipos";
 import { salvarCompartilhamento, salvarFornecedor, salvarSistema } from "@/app/(app)/acoes-inventario";
 
@@ -57,10 +58,62 @@ export function FormSistema({ clienteId, sistema: s }: { clienteId: string; sist
   );
 }
 
+/** Escolha do papel do terceiro, com as perguntas que ajudam a decidir. */
+function CampoPapel({ valor }: { valor: Papel }) {
+  return (
+    <fieldset className="rounded-md border border-linha p-4">
+      <legend className="px-1 text-[13px] font-semibold">Papel na LGPD</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {(Object.keys(PAPEIS_TERCEIRO) as Papel[]).map((p) => (
+          <label
+            key={p}
+            className="cursor-pointer rounded-md border border-linha-forte bg-superficie p-3 text-[13px] has-[:checked]:border-marca has-[:checked]:bg-marca-clara"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <input type="radio" name="papel" value={p} defaultChecked={valor === p} className="accent-marca" />
+              {PAPEIS_TERCEIRO[p].rotulo}
+              <span className="font-normal text-tinta-3">{PAPEIS_TERCEIRO[p].artigo}</span>
+            </span>
+            <span className="mt-1 block text-tinta-2">{PAPEIS_TERCEIRO[p].resumo}</span>
+          </label>
+        ))}
+      </div>
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer text-tinta-2">Como decidir</summary>
+        <table className="mt-2 w-full text-[12.5px]">
+          <thead>
+            <tr className="text-left text-tinta-3">
+              <th className="py-1 pr-2 font-medium">Pergunta</th>
+              <th className="py-1 pr-2 font-medium">Operador</th>
+              <th className="py-1 font-medium">Controlador</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PERGUNTAS_PAPEL.map((q) => (
+              <tr key={q.pergunta} className="border-t border-linha align-top">
+                <td className="py-1 pr-2">{q.pergunta}</td>
+                <td className="py-1 pr-2 text-tinta-2">{q.operador}</td>
+                <td className="py-1 text-tinta-2">{q.controlador}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="mt-2 space-y-0.5 text-[12.5px] text-tinta-2">
+          {(Object.keys(EXEMPLOS_PAPEL) as Papel[]).map((p) => (
+            <li key={p}><span className="font-medium text-tinta">{PAPEIS_TERCEIRO[p].rotulo}:</span> {EXEMPLOS_PAPEL[p]}</li>
+          ))}
+        </ul>
+        <p className="ajuda mt-2">Uma mesma empresa pode ser operadora num serviço e controladora em outro. Na dúvida, registre o papel de cada contrato separadamente.</p>
+      </details>
+    </fieldset>
+  );
+}
+
 export function FormFornecedor({ clienteId, fornecedor: f }: { clienteId: string; fornecedor?: Fornecedor }) {
   return (
-    <Formulario acao={salvarFornecedor} rotulo={f ? "Salvar alterações" : "Cadastrar operador"} cancelar={`/c/${clienteId}/inventario/fornecedores`}>
+    <Formulario acao={salvarFornecedor} rotulo={f ? "Salvar alterações" : "Cadastrar"} cancelar={`/c/${clienteId}/inventario/fornecedores`}>
       <Ocultos clienteId={clienteId} id={f?.id} />
+      <CampoPapel valor={f ? papelDe(f) : "operador"} />
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr_180px]">
         <Campo rotulo="Empresa">
           <input name="nome" defaultValue={f?.nome} required className="campo" />
@@ -103,11 +156,11 @@ export function FormFornecedor({ clienteId, fornecedor: f }: { clienteId: string
           <input name="renovacao" defaultValue={f?.renovacao ?? ""} className="campo" placeholder="Automática, anual…" />
         </Campo>
       </div>
-      <Campo rotulo="Dados pessoais que o operador trata">
+      <Campo rotulo="Dados pessoais tratados ou recebidos">
         <input name="tipos_dados" defaultValue={f?.tipos_dados ?? ""} className="campo" />
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Encarregado do operador">
+        <Campo rotulo="Encarregado da empresa">
           <input name="encarregado_nome" defaultValue={f?.encarregado_nome ?? ""} className="campo" />
         </Campo>
         <Campo rotulo="E-mail do encarregado">
@@ -115,7 +168,7 @@ export function FormFornecedor({ clienteId, fornecedor: f }: { clienteId: string
         </Campo>
       </div>
       <fieldset className="space-y-4 rounded-md border border-linha p-4">
-        <legend className="px-1 text-[13px] font-semibold">Verificação das garantias do operador (art. 39)</legend>
+        <legend className="px-1 text-[13px] font-semibold">Última verificação de conformidade</legend>
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo="Tipo">
             <input name="qualificacao_tipo" list="qualificacoes" defaultValue={f?.qualificacao_tipo ?? ""} className="campo" />

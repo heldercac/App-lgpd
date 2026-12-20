@@ -1,4 +1,5 @@
 import { Formulario } from "@/componentes/formulario";
+import { PAPEIS_TERCEIRO, papelDe } from "@/lib/agentes";
 import { CampoRisco, Marcadores } from "@/componentes/inventario";
 import { Campo } from "@/componentes/ui";
 import { AREAS, BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, CATEGORIAS_TITULARES, CONSERVACAO, FREQUENCIAS, MEIOS, PAPEIS, TRATAMENTOS, VOLUMES } from "@/lib/lgpd";
@@ -181,11 +182,11 @@ export function FormProcesso({
             )}
           </div>
           <div>
-            <span className="legenda">Operadores que tratam os dados</span>
+            <span className="legenda">Operadores e controladores que recebem os dados</span>
             {fornecedores.length ? (
-              <Marcadores nome="fornecedor_ids" opcoes={fornecedores.map((s) => ({ valor: s.id, rotulo: s.nome }))} marcados={p?.fornecedor_ids ?? []} outros={false} />
+              <Marcadores nome="fornecedor_ids" opcoes={fornecedores.map((s) => ({ valor: s.id, rotulo: papelDe(s) === "operador" ? s.nome : `${s.nome} (${PAPEIS_TERCEIRO[papelDe(s)].rotulo.toLowerCase()})` }))} marcados={p?.fornecedor_ids ?? []} outros={false} />
             ) : (
-              <p className="ajuda">Nenhum operador cadastrado ainda.</p>
+              <p className="ajuda">Nenhum operador ou controlador cadastrado ainda.</p>
             )}
           </div>
         </div>

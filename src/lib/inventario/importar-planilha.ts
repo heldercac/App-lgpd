@@ -124,6 +124,7 @@ const REGRAS_SISTEMA: Regra[] = [
 const REGRAS_FORNECEDOR: Regra[] = [
   { campo: "codigo", igual: ["id"] },
   { campo: "nome", igual: ["empresa", "fornecedor", "nome"] },
+  { campo: "papel", igual: ["papel", "agente de tratamento", "tipo de agente", "classificacao lgpd"] },
   { campo: "razao_social", comeca: ["razao social"] },
   { campo: "cnpj", igual: ["cnpj"] },
   { campo: "contrato", comeca: ["no do contrato", "numero do contrato", "contrato"] },
@@ -144,6 +145,14 @@ const REGRAS_FORNECEDOR: Regra[] = [
 ];
 
 // ----------------------------------------------------------- conversões
+
+/** Coluna opcional de papel: “controlador conjunto”, “controlador” ou, na falta, operador. */
+function papelDoTexto(v: string | null): "operador" | "controlador" | "controlador_conjunto" {
+  const t = normalizar(v ?? "");
+  if (t.includes("conjunt")) return "controlador_conjunto";
+  if (t.startsWith("controlador")) return "controlador";
+  return "operador";
+}
 
 const VAZIOS = new Set(["", "-", "--", "n/a", "na", "nao se aplica", "null", "nenhum", "nenhuma", "#ref!", "#n/a"]);
 
@@ -364,19 +373,20 @@ export function interpretarPlanilha(
     if (h < 0 || !/fornec/i.test(aba.nome)) continue;
     const col = mapearColunas(aba.linhas[h], REGRAS_FORNECEDOR);
     const linhas = linhasDe(aba, h);
-    resumo.abas.push({ nome: aba.nome, tipo: "Operadores", linhas: linhas.length });
+    resumo.abas.push({ nome: aba.nome, tipo: "Operadores e controladores", linhas: linhas.length });
     for (const l of linhas) {
       const nome = texto(pegar(l, col, "nome")) ?? texto(pegar(l, col, "razao_social"));
       if (!nome) continue;
       const chave = normalizar(nome);
       if (lote.existentes.fornecedores[chave] || lote.fornecedores.some((f) => f.chave === chave)) {
-        resumo.ignorados.push(`Operador “${nome}” já cadastrado`);
+        resumo.ignorados.push(`Operador ou controlador “${nome}” já cadastrado`);
         continue;
       }
       lote.fornecedores.push({
         chave,
         cliente_id: clienteId,
         nome: capitalizar(nome),
+        papel: papelDoTexto(texto(pegar(l, col, "papel"))),
         razao_social: texto(pegar(l, col, "razao_social")),
         cnpj: texto(pegar(l, col, "cnpj")),
         contrato: texto(pegar(l, col, "contrato")),

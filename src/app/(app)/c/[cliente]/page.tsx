@@ -1,3 +1,4 @@
+import { PAPEIS_TERCEIRO, papelDe } from "@/lib/agentes";
 import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/componentes/ui";
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
@@ -29,11 +30,13 @@ function pontosDeAtencao(processos: Processo[], temEncarregado: boolean, operado
   for (const f of operadores) {
     const s = situacaoOperador(f, avaliacoes);
     const href = `inventario/fornecedores/${f.id}`;
+    const info = PAPEIS_TERCEIRO[papelDe(f)];
+    const quem = info.rotulo;
     const sensivel = processos.some((p) => p.dados_sensiveis && p.fornecedor_ids?.includes(f.id));
     if (s.aditivo !== "assinado" && (sensivel || s.meses === 12))
-      pontos.push({ texto: `Operador “${f.nome}” sem aditivo de proteção de dados assinado (art. 39).`, href });
+      pontos.push({ texto: `${quem} “${f.nome}” sem ${info.instrumento.toLowerCase()} assinado (${info.instrumentoBase}).`, href });
     if (!s.emAndamento && diasAte(s.proxima) <= 0)
-      pontos.push({ texto: s.ultima ? `Operador “${f.nome}” com verificação vencida.` : `Operador “${f.nome}” nunca foi verificado.`, href });
+      pontos.push({ texto: s.ultima ? `${quem} “${f.nome}” com verificação vencida.` : `${quem} “${f.nome}” nunca foi verificado.`, href });
   }
   if (processos.length > 0 && !docs.some((d) => d.modelo === "politica-privacidade" && d.versao > 0))
     pontos.push({ texto: "Sem política de privacidade aprovada. O titular tem direito a informações claras sobre o tratamento (art. 9º).", href: "documentos" });

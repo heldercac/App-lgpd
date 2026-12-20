@@ -3,6 +3,7 @@
 // O texto sai no formato reduzido de lib/documentos/texto.ts, o mesmo da tela, da impressão e do Word.
 import { faseAtual, proximoPrazo, prazoComunicacao, ROTULO_TIPO } from "./ocorrencias";
 import { situacaoOperador, verificacoesDoOperador } from "./operadores";
+import { PAPEIS_TERCEIRO, papelDe } from "./agentes";
 import { calcularResultado, obterModelo } from "./questionarios/modelos";
 import { resumoRiscos, type ItemRisco } from "./riscos";
 import type { Acao, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
@@ -124,7 +125,7 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
       return p ? [{ data: diaDe(p.data), tipo: o.tipo ? ROTULO_TIPO[o.tipo] : "Ocorrência", descricao: `${p.rotulo}: ${o.titulo}` }] : [];
     }),
     ...f.acoes.filter((a) => a.situacao !== "concluida" && a.prazo).map((a) => ({ data: a.prazo!, tipo: "Plano de ação", descricao: a.titulo })),
-    ...situacoes.filter(({ s }) => !s.emAndamento).map(({ o, s }) => ({ data: s.proxima, tipo: "Operador", descricao: `Reavaliar ${o.nome}` })),
+    ...situacoes.filter(({ s }) => !s.emAndamento).map(({ o, s }) => ({ data: s.proxima, tipo: PAPEIS_TERCEIRO[papelDe(o)].rotulo, descricao: `Reavaliar ${o.nome}` })),
     ...f.documentos.filter((d) => d.situacao === "aprovado" && d.proxima_revisao).map((d) => ({ data: d.proxima_revisao!, tipo: "Documento", descricao: `Revisar ${d.titulo}` })),
   ]
     .filter((p) => p.data >= hoje && p.data <= limite)
@@ -162,7 +163,7 @@ export function alertas(r: Relatorio): string[] {
   if (r.riscos.aguardando) a.push(`${n(r.riscos.aguardando, "risco aguarda", "riscos aguardam")} decisão da diretoria.`);
   if (!r.documentos.temPolitica) a.push("Sem política de privacidade aprovada.");
   if (r.documentos.revisaoVencida.length) a.push(`${n(r.documentos.revisaoVencida.length, "documento com revisão vencida", "documentos com revisão vencida")}.`);
-  if (r.operadores.reavaliacaoVencida.length) a.push(`${n(r.operadores.reavaliacaoVencida.length, "operador com verificação vencida", "operadores com verificação vencida")}.`);
+  if (r.operadores.reavaliacaoVencida.length) a.push(`${n(r.operadores.reavaliacaoVencida.length, "terceiro com verificação vencida", "terceiros com verificação vencida")}.`);
   if (r.plano.atrasadas.length) a.push(`${n(r.plano.atrasadas.length, "ação do plano atrasada", "ações do plano atrasadas")}.`);
   return a;
 }
@@ -270,9 +271,9 @@ export function textoRelatorio(r: Relatorio, cliente: Pick<Cliente, "razao_socia
     ),
   );
 
-  add("## Operadores");
+  add("## Operadores e controladores");
   add(
-    `${pl(r.operadores.total, "operador cadastrado", "operadores cadastrados")}. Verificações no mês: **${r.operadores.verificados.length}**. Aditivos assinados no mês: **${r.operadores.aditivosAssinados.length}**; ${pl(r.operadores.aditivosPendentes, "operador ainda sem aditivo assinado", "operadores ainda sem aditivo assinado")}.`,
+    `${pl(r.operadores.total, "terceiro cadastrado", "terceiros cadastrados")} (operadores e outros controladores). Verificações no mês: **${r.operadores.verificados.length}**. Instrumentos contratuais assinados no mês: **${r.operadores.aditivosAssinados.length}**; ${pl(r.operadores.aditivosPendentes, "terceiro ainda sem instrumento assinado", "terceiros ainda sem instrumento assinado")}.`,
   );
   add(
     lista(

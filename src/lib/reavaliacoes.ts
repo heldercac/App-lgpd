@@ -7,7 +7,7 @@ export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "regist
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
-  operador: { rotulo: "Operador", regra: "12 meses (criticidade ou risco alto), 36 meses (demais), 90 dias se reprovado" },
+  operador: { rotulo: "Operador ou controlador", regra: "12 meses (criticidade ou risco alto), 36 meses (demais), 90 dias se reprovado" },
   documento: { rotulo: "Documento", regra: "Data de revisão definida na aprovação" },
   diagnostico: { rotulo: "Diagnóstico", regra: "12 meses após o último diagnóstico respondido" },
   registro: { rotulo: "Registro das operações", regra: "Cada operação revisada pelo menos a cada 12 meses" },

@@ -4,14 +4,15 @@ import { FileText, Pencil, Send } from "lucide-react";
 import { Pontuacao } from "@/componentes/inventario";
 import { Cabecalho, Etiqueta, Prazo, Secao, Vazio, tomRisco } from "@/componentes/ui";
 import { listarAvaliacoes, listarProcessos } from "@/lib/dados";
-import { fornecedores } from "@/lib/dados/inventario";
+import { compartilhamentos, fornecedores } from "@/lib/dados/inventario";
+import { PAPEIS_TERCEIRO, compartilhamentosCom, papelDe } from "@/lib/agentes";
 import { formatarData } from "@/lib/lgpd";
 import { situacaoOperador, verificacoesDoOperador } from "@/lib/operadores";
 import { avaliarOperador, registrarAditivo } from "@/app/(app)/acoes-inventario";
 import { carregarCliente } from "../../../carregar";
 import { FormFornecedor } from "../../formularios";
 
-export const metadata = { title: "Operador" };
+export const metadata = { title: "Operador ou controlador" };
 
 const semAcento = (s: string | null) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -41,7 +42,7 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
   if (id === "novo") {
     return (
       <>
-        <Cabecalho titulo="Novo operador" descricao={cliente.nome} voltar={{ href: base, rotulo: "Operadores" }} />
+        <Cabecalho titulo="Novo operador ou controlador" descricao={cliente.nome} voltar={{ href: base, rotulo: "Operadores e controladores" }} />
         <div className="max-w-3xl">
           <FormFornecedor clienteId={cliente.id} />
         </div>
@@ -51,7 +52,15 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
 
   const f = await fornecedores.obter(id);
   if (!f || f.cliente_id !== cliente.id) notFound();
-  const [avaliacoes, processos] = await Promise.all([listarAvaliacoes(cliente.id), listarProcessos(cliente.id)]);
+  const [avaliacoes, processos, todosCompartilhamentos] = await Promise.all([
+    listarAvaliacoes(cliente.id),
+    listarProcessos(cliente.id),
+    compartilhamentos.listar(cliente.id),
+  ]);
+  const papel = papelDe(f);
+  const info = PAPEIS_TERCEIRO[papel];
+  const operador = papel === "operador";
+  const usos = operador ? [] : compartilhamentosCom(f, todosCompartilhamentos);
   const situacao = situacaoOperador(f, avaliacoes);
   const verificacoes = verificacoesDoOperador(f, avaliacoes);
   const operacoes = processos.filter((p) => p.fornecedor_ids?.includes(f.id));
@@ -61,8 +70,8 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
     <>
       <Cabecalho
         titulo={f.nome}
-        descricao={[f.razao_social, f.cnpj && `CNPJ ${f.cnpj}`, f.contrato && `contrato ${f.contrato}`].filter(Boolean).join(" · ") || "Operador"}
-        voltar={{ href: base, rotulo: "Operadores" }}
+        descricao={[f.razao_social, f.cnpj && `CNPJ ${f.cnpj}`, f.contrato && `contrato ${f.contrato}`].filter(Boolean).join(" · ") || info.rotulo}
+        voltar={{ href: base, rotulo: "Operadores e controladores" }}
         acoes={
           <Link href={`${base}/${f.id}/editar`} className="botao-secundario">
             <Pencil size={14} /> Editar cadastro
@@ -71,6 +80,10 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
       />
 
       <div className="mb-8 flex flex-wrap gap-y-4">
+        <Celula rotulo="Papel">
+          <Etiqueta tom={info.tom}>{info.rotulo}</Etiqueta>
+          <div className="text-[12px] text-tinta-3">{info.artigo}</div>
+        </Celula>
         <Celula rotulo="Criticidade">
           {f.criticidade ? <Etiqueta tom={tomRisco(semAcento(f.criticidade))}>{f.criticidade}</Etiqueta> : <span className="text-tinta-3">Não avaliada</span>}
         </Celula>
@@ -91,7 +104,7 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
           <Prazo data={situacao.proxima} />
           <div className="text-[12px] text-tinta-3">a cada {situacao.meses} meses</div>
         </Celula>
-        <Celula rotulo="Aditivo de proteção de dados">
+        <Celula rotulo={info.instrumento}>
           {situacao.aditivo === "assinado" ? (
             <Etiqueta tom="ok">Assinado em {formatarData(f.aditivo_assinado_em!)}</Etiqueta>
           ) : situacao.aditivo === "enviado" ? (
@@ -105,7 +118,7 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <Secao
-            titulo="Verificação das garantias (art. 39)"
+            titulo={operador ? "Verificação das garantias (art. 39)" : "Verificação de conformidade"}
             acao={
               situacao.emAndamento ? (
                 <Link href={`/c/${cliente.id}/diagnosticos/${situacao.emAndamento.id}`} className="botao-secundario">
@@ -123,8 +136,10 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
             }
           >
             <p className="mb-3 text-[13px] text-tinta-2">
-              A avaliação gera um link para o operador responder sem login. Também pode ser preenchida pela consultoria com base nos
-              documentos que ele enviar. Reprovado volta a ser avaliado em 90 dias.
+              {operador
+                ? "A avaliação gera um link para o operador responder sem login. Também pode ser preenchida pela consultoria com base nos documentos que ele enviar."
+                : "O controlador responde pelo próprio tratamento, mas vale conferir se protege os dados que recebe antes de enviar. O questionário é o mesmo dos operadores, com link sem login."}{" "}
+              Reprovado volta a ser avaliado em 90 dias.
             </p>
             {situacao.emAndamento && (
               <p className="mb-3 rounded-md border border-alerta/25 bg-alerta-fundo px-3 py-2 text-[13px] text-alerta">
@@ -171,7 +186,7 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
           <Secao titulo="Operações de tratamento em que atua">
             <div className="painel overflow-hidden">
               {operacoes.length === 0 ? (
-                <Vazio>Este operador ainda não foi ligado a nenhuma operação de tratamento.</Vazio>
+                <Vazio>{operador ? "Este operador" : "Este controlador"} ainda não foi ligado a nenhuma operação de tratamento.</Vazio>
               ) : (
                 <table className="tabela">
                   <tbody>
@@ -189,17 +204,61 @@ export default async function Operador({ params }: PageProps<"/c/[cliente]/inven
               )}
             </div>
           </Secao>
+
+          {!operador && (
+            <Secao
+              titulo="Uso compartilhado registrado"
+              acao={
+                <Link href={`/c/${cliente.id}/inventario/compartilhamentos`} className="botao-secundario">
+                  Abrir compartilhamentos
+                </Link>
+              }
+            >
+              <p className="mb-3 text-[13px] text-tinta-2">
+                Registros de compartilhamento cujo destino é esta empresa. Cada um deve indicar a hipótese legal e aparecer no aviso de
+                privacidade (art. 9º, V).
+              </p>
+              <div className="painel overflow-hidden">
+                {usos.length === 0 ? (
+                  <Vazio>Nenhum compartilhamento com destino a “{f.nome}”. Registre o envio dos dados no inventário.</Vazio>
+                ) : (
+                  <table className="tabela">
+                    <tbody>
+                      {usos.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <Link href={`/c/${cliente.id}/inventario/compartilhamentos/${c.id}`} className="hover:underline">
+                              {c.destino}
+                            </Link>
+                            <div className="text-[12px] text-tinta-3">{c.dados ?? "Dados não informados"}</div>
+                          </td>
+                          <td className="text-right">
+                            {c.dados_sensiveis && <Etiqueta tom="perigo">Sensível</Etiqueta>}{" "}
+                            {c.internacional && <Etiqueta tom="alerta">Internacional</Etiqueta>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </Secao>
+          )}
         </div>
 
         <div>
-          <Secao titulo="Aditivo de proteção de dados">
+          <Secao titulo={info.instrumento}>
             <div className="painel space-y-4 p-4">
               <p className="text-[13px] text-tinta-2">
-                Cláusulas que o contrato com o operador precisa ter (arts. 39, 42, 46 e 48).
-                {tratamSensivel && " Este operador trata dado pessoal sensível: priorize a assinatura."}
+                {papel === "operador" && "Cláusulas que o contrato com o operador precisa ter (arts. 39, 42, 46 e 48)."}
+                {papel === "controlador" &&
+                  "Cláusula que limita o uso dos dados à finalidade combinada, divide o atendimento aos titulares e prevê aviso mútuo de incidentes (arts. 5º, XVI, 9º, V, 18, VII, e 48). Se a base for consentimento, ele precisa ser específico para o compartilhamento (art. 7º, § 5º)."}
+                {papel === "controlador_conjunto" &&
+                  "Acordo que define quem informa os titulares, quem atende os pedidos, quem comunica incidentes e o ponto de contato único. Os dois respondem solidariamente (art. 42, § 1º, II)."}
+                {tratamSensivel && " Há dado pessoal sensível nas operações: priorize a assinatura."}
               </p>
               <Link href={`${base}/${f.id}/aditivo`} className="botao-secundario w-full justify-center">
-                <FileText size={14} /> Gerar minuta do aditivo
+                <FileText size={14} /> Gerar minuta
               </Link>
               <form action={registrarAditivo} className="space-y-3 border-t border-linha pt-4">
                 <input type="hidden" name="id" value={f.id} />

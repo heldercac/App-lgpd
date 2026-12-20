@@ -372,6 +372,7 @@ function criarBase(): BaseDemo {
   const fornecedores: Fornecedor[] = [
     { ...semRisco, id: "fo1", cliente_id: "c1", nome: "Clínica de medicina do trabalho", razao_social: null, cnpj: null, contrato: "CT-014", area: "Segurança do Trabalho", objeto: "Exames ocupacionais (PCMSO)", inicio: null, vigencia: "12 meses", renovacao: "Automática", criticidade: "Alta", tipos_dados: "Dados sensíveis (saúde)", comentarios: null, encarregado_nome: null, encarregado_email: null, qualificacao_tipo: null, qualificacao_data: null, qualificacao_resultado: null, risco_descricao: "Contrato sem cláusula de proteção de dados", impacto: 5, probabilidade: 3, acao_controle: "Assinar aditivo de proteção de dados", acao_prazo: dataEmDias(2), acao_responsavel: "Consultoria" },
     { ...semRisco, id: "fo2", cliente_id: "c1", nome: "Contabilidade terceirizada", razao_social: null, cnpj: null, contrato: "CT-002", area: "Recursos Humanos", objeto: "Folha de pagamento e eSocial", inicio: null, vigencia: "Indeterminado", renovacao: null, criticidade: "Alta", tipos_dados: "Dados pessoais e sensíveis", comentarios: null, encarregado_nome: "Renata Alves", encarregado_email: "dpo@contabil.example", qualificacao_tipo: "Questionário", qualificacao_data: haDias(120).slice(0, 10), qualificacao_resultado: "Aprovado", aditivo_enviado_em: haDias(150).slice(0, 10), aditivo_assinado_em: haDias(130).slice(0, 10), impacto: 4, probabilidade: 1, risco_descricao: null, acao_controle: null, acao_prazo: null, acao_responsavel: null },
+    { ...semRisco, id: "fo3", cliente_id: "c1", papel: "controlador", nome: "Banco da folha de pagamento", razao_social: null, cnpj: null, contrato: "CT-021", area: "Recursos Humanos", objeto: "Conta-salário e crédito consignado dos empregados", inicio: null, vigencia: "24 meses", renovacao: "Automática", criticidade: "Média", tipos_dados: "Nome, CPF, salário, dados bancários", comentarios: "O banco usa os dados também para a relação própria com o correntista.", encarregado_nome: null, encarregado_email: null, qualificacao_tipo: null, qualificacao_data: null, qualificacao_resultado: null, risco_descricao: null, impacto: 3, probabilidade: 2, acao_controle: null, acao_prazo: null, acao_responsavel: null },
   ];
   processos.find((x) => x.id === "p1")!.sistema_ids = ["si1", "si2"];
   sistemas.find((x) => x.id === "si1")!.controles = {
@@ -387,12 +388,13 @@ function criarBase(): BaseDemo {
     "7.1": { situacao: "na" },
     "7.2": { situacao: "na" },
   };
-  processos.find((x) => x.id === "p1")!.fornecedor_ids = ["fo2"];
+  processos.find((x) => x.id === "p1")!.fornecedor_ids = ["fo2", "fo3"];
   processos.find((x) => x.id === "p2")!.fornecedor_ids = ["fo1"];
   processos.find((x) => x.id === "p3")!.sistema_ids = ["si3"];
   const compartilhamentos: Compartilhamento[] = [
     { ...semRisco, id: "co1", cliente_id: "c1", processo_id: "p1", origem: "RH", destino: "Contabilidade terceirizada", dados: "Nome, CPF, salário, dados bancários", dados_sensiveis: false, meio: "Eletrônico", volume: "21 a 100", frequencia: "Mensal", metodo: "E-mail comum", internacional: false, observacoes: null, risco_descricao: "Planilha de folha enviada por e-mail sem senha", impacto: 4, probabilidade: 4, acao_controle: "Passar a usar o portal da contabilidade", acao_prazo: dataEmDias(15), acao_responsavel: "Juliana — RH" },
     { ...semRisco, id: "co2", cliente_id: "c1", processo_id: "p2", origem: "Segurança do Trabalho", destino: "Clínica de medicina do trabalho", dados: "Nome, CPF, função, riscos ocupacionais", dados_sensiveis: true, meio: "Eletrônico", volume: "< 6", frequencia: "Sob demanda", metodo: "Sistema (CRM, ERP, ITSM)", internacional: false, observacoes: null },
+    { ...semRisco, id: "co3", cliente_id: "c1", processo_id: "p1", origem: "RH", destino: "Banco da folha de pagamento", dados: "Nome, CPF, salário, dados bancários", dados_sensiveis: false, meio: "Eletrônico", volume: "21 a 100", frequencia: "Mensal", metodo: "Arquivo de remessa pelo internet banking", internacional: false, observacoes: "Uso compartilhado: o banco é controlador da conta-salário." },
   ];
 
   // Biblioteca de documentos: política aprovada há mais de um ano (revisão vencida) e um termo em rascunho

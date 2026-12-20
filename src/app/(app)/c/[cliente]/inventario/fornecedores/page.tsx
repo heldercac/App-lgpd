@@ -5,10 +5,11 @@ import { Cabecalho, Etiqueta, Prazo, Vazio, tomRisco } from "@/componentes/ui";
 import { listarAvaliacoes } from "@/lib/dados";
 import { diasAte, formatarData } from "@/lib/lgpd";
 import { situacaoOperador } from "@/lib/operadores";
+import { PAPEIS_TERCEIRO, papelDe } from "@/lib/agentes";
 import { carregarCliente } from "../../carregar";
 import { carregarInventario } from "../dados";
 
-export const metadata = { title: "Operadores" };
+export const metadata = { title: "Operadores e controladores" };
 
 const tomCriticidade = (c: string | null) => tomRisco((c ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
 
@@ -21,32 +22,34 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
   const sit = (id: string) => situacoes.get(id)!;
   const vencidas = [...situacoes.values()].filter((s) => diasAte(s.proxima) <= 0).length;
   const semAditivo = [...situacoes.values()].filter((s) => s.aditivo !== "assinado").length;
+  const controladores = inv.fornecedores.filter((f) => papelDe(f) !== "operador").length;
 
   return (
     <>
       <Cabecalho
         titulo="Registro das operações de tratamento"
-        descricao={`Operadores: quem trata dados pessoais em nome de ${cliente.nome} (art. 5º, VII, e art. 39).${vencidas ? ` ${vencidas} com verificação vencida ou nunca feita.` : ""}${semAditivo ? ` ${semAditivo} sem aditivo assinado.` : ""}`}
+        descricao={`Terceiros que recebem dados pessoais de ${cliente.nome}: operadores, que tratam em nome dele (art. 5º, VII), e outros controladores, com quem há uso compartilhado (art. 5º, XVI).${controladores ? ` ${controladores} ${controladores === 1 ? "é controlador" : "são controladores"}.` : ""}${vencidas ? ` ${vencidas} com verificação vencida ou nunca feita.` : ""}${semAditivo ? ` ${semAditivo} sem instrumento contratual assinado.` : ""}`}
         acoes={
           <Link href={`${base}/novo`} className="botao">
-            <Plus size={15} /> Novo operador
+            <Plus size={15} /> Novo cadastro
           </Link>
         }
       />
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />
       <div className="painel overflow-x-auto">
         {inv.fornecedores.length === 0 ? (
-          <Vazio>Nenhum operador cadastrado.</Vazio>
+          <Vazio>Nenhum operador ou controlador cadastrado.</Vazio>
         ) : (
           <table className="tabela">
             <thead>
               <tr>
-                <th>Operador</th>
+                <th>Empresa</th>
+                <th>Papel</th>
                 <th>Objeto</th>
                 <th>Criticidade</th>
                 <th>Última verificação</th>
                 <th>Próxima</th>
-                <th>Aditivo</th>
+                <th>Instrumento</th>
                 <th className="text-right">Operações</th>
                 <th>Risco</th>
               </tr>
@@ -59,6 +62,9 @@ export default async function Fornecedores({ params }: PageProps<"/c/[cliente]/i
                       {f.nome}
                     </Link>
                     <div className="text-[12px] text-tinta-3">{[f.area, f.cnpj].filter(Boolean).join(" · ")}</div>
+                  </td>
+                  <td>
+                    <Etiqueta tom={PAPEIS_TERCEIRO[papelDe(f)].tom}>{PAPEIS_TERCEIRO[papelDe(f)].rotulo}</Etiqueta>
                   </td>
                   <td className="max-w-[240px] text-tinta-2"><span className="line-clamp-2">{f.objeto ?? "—"}</span></td>
                   <td>{f.criticidade ? <Etiqueta tom={tomCriticidade(f.criticidade)}>{f.criticidade}</Etiqueta> : <span className="text-tinta-3">—</span>}</td>

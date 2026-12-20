@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { criarAvaliacao, listarProcessos, obterCliente } from "@/lib/dados";
+import { lerPapel } from "@/lib/agentes";
 import { compartilhamentos, excluirProcesso, fornecedores, gravarLote, sistemas } from "@/lib/dados/inventario";
 import { interpretarPlanilha, type ResumoImportacao } from "@/lib/inventario/importar-planilha";
 import { lerXlsx } from "@/lib/inventario/xlsx";
@@ -51,7 +52,7 @@ export async function salvarFornecedor(_e: EstadoForm, f: FormData): Promise<Est
   const cliente_id = texto(f, "cliente_id");
   const id = opcional(f, "id") ?? undefined;
   const nome = texto(f, "nome");
-  if (!nome) return { erro: "Informe o nome do operador." };
+  if (!nome) return { erro: "Informe o nome da empresa." };
   const email = opcional(f, "encarregado_email");
   if (email && !email.includes("@")) return { erro: "E-mail do encarregado inválido." };
   if (id) await doCliente(fornecedores.obter(id), cliente_id);
@@ -59,6 +60,7 @@ export async function salvarFornecedor(_e: EstadoForm, f: FormData): Promise<Est
     {
       cliente_id,
       nome,
+      papel: lerPapel(texto(f, "papel")),
       razao_social: opcional(f, "razao_social"),
       cnpj: opcional(f, "cnpj"),
       contrato: opcional(f, "contrato"),

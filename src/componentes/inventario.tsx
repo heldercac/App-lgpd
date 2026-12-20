@@ -10,7 +10,7 @@ const ABAS = [
   { trecho: "", rotulo: "Operações de tratamento" },
   { trecho: "/compartilhamentos", rotulo: "Uso compartilhado" },
   { trecho: "/sistemas", rotulo: "Sistemas" },
-  { trecho: "/fornecedores", rotulo: "Operadores" },
+  { trecho: "/fornecedores", rotulo: "Operadores e controladores" },
   { trecho: "/importar", rotulo: "Importar planilha" },
 ];
 
