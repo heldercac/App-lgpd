@@ -130,8 +130,8 @@ Módulos com sigla de mercado:
 
 ## Próximos módulos sugeridos
 
-- Novos questionários no mesmo mecanismo (`src/lib/questionarios/modelos.ts`): avaliação de fornecedores, diagnóstico por setor, LIA, TIA e RIPD
-- Políticas e documentos com versionamento
-- Banner de cookies e registro de consentimentos
-- Treinamentos com certificado
-- Assistente com IA para sugerir base legal e redigir rascunhos de RIPD
+- Relatório de impacto à proteção de dados (RIPD, arts. 5º, XVII, e 38), a partir das operações de risco alto do registro
+- Teste de legítimo interesse (LIA, arts. 7º, IX, e 10) e avaliação de transferência internacional (TIA, arts. 33 a 36)
+- Treinamentos e conscientização com lista de presença e certificado (art. 50, § 2º, I, g)
+- Banner de cookies e registro de consentimentos (arts. 7º, I, e 8º)
+- Assistente com IA para sugerir hipótese legal e redigir rascunhos de RIPD
