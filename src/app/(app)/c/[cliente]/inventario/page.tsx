@@ -3,6 +3,7 @@ import { Download, Plus } from "lucide-react";
 import { AbasInventario, Pontuacao } from "@/componentes/inventario";
 import { Cabecalho, Etiqueta, Indicador, Vazio, tomRisco } from "@/componentes/ui";
 import { ROTULOS, artigoBaseLegal, baseLegalDeSensivel, rotuloBaseLegal } from "@/lib/lgpd";
+import { nivelDaOperacao } from "@/lib/indicadores";
 import type { Processo } from "@/lib/tipos";
 import { carregarCliente } from "../carregar";
 import { carregarInventario } from "./dados";
@@ -20,13 +21,46 @@ function Lista({ itens, max = 4 }: { itens: string[]; max?: number }) {
   );
 }
 
-export default async function Inventario({ params }: PageProps<"/c/[cliente]/inventario">) {
+type Filtros = { base?: string; natureza?: string; area?: string; titular?: string; risco?: string; volume?: string; conservacao?: string };
+
+const semConservacao = (p: Processo) => !p.retencao || /não definido/i.test(p.retencao);
+
+/** Filtros que chegam do painel de indicadores. */
+function aplicarFiltros(lista: Processo[], f: Filtros) {
+  return lista.filter((p) => {
+    if (f.base && (f.base === "nenhuma" ? !!p.base_legal : p.base_legal !== f.base)) return false;
+    if (f.natureza && (f.natureza === "sensivel") !== p.dados_sensiveis) return false;
+    if (f.area && (p.area?.trim() || "Sem área") !== f.area) return false;
+    if (f.titular && !(p.categorias_titulares.length ? p.categorias_titulares : ["Não informada"]).includes(f.titular)) return false;
+    if (f.risco && nivelDaOperacao(p) !== f.risco) return false;
+    if (f.volume && (p.volume?.trim() || "Não informado") !== f.volume) return false;
+    if (f.conservacao && (f.conservacao === "pendente") !== semConservacao(p)) return false;
+    return true;
+  });
+}
+
+function descreverFiltros(f: Filtros) {
+  const partes: string[] = [];
+  if (f.base) partes.push(f.base === "nenhuma" ? "sem hipótese legal" : `hipótese legal: ${rotuloBaseLegal(f.base)}`);
+  if (f.natureza) partes.push(f.natureza === "sensivel" ? "com dado sensível" : "somente dado pessoal");
+  if (f.area) partes.push(`área: ${f.area}`);
+  if (f.titular) partes.push(`titular: ${f.titular}`);
+  if (f.risco) partes.push(`risco ${ROTULOS.risco[f.risco as Processo["risco"]] ?? f.risco}`);
+  if (f.volume) partes.push(`volume: ${f.volume}`);
+  if (f.conservacao) partes.push(f.conservacao === "pendente" ? "sem prazo de conservação" : "com prazo de conservação");
+  return partes.join(" · ");
+}
+
+export default async function Inventario({ params, searchParams }: PageProps<"/c/[cliente]/inventario">) {
   const cliente = await carregarCliente(params);
+  const filtros = (await searchParams) as Filtros;
   const inv = await carregarInventario(cliente.id);
-  const { processos } = inv;
+  const todas = inv.processos;
+  const filtro = descreverFiltros(filtros);
+  const processos = filtro ? aplicarFiltros(todas, filtros) : todas;
   const conta = (f: (p: Processo) => boolean) => processos.filter(f).length;
   const nomeSistema = (id: string) => inv.sistemas.find((s) => s.id === id)?.nome;
-  const semRetencao = conta((p) => !p.retencao || /não definido/i.test(p.retencao));
+  const semRetencao = conta(semConservacao);
   const sensivelArt7 = conta((p) => p.dados_sensiveis && !baseLegalDeSensivel(p.base_legal));
   const semAvaliacao = conta((p) => !p.impacto || !p.probabilidade);
 
@@ -39,7 +73,7 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
     <>
       <Cabecalho
         titulo="Registro das operações de tratamento"
-        descricao={`Operações de tratamento de dados pessoais de ${cliente.nome} (art. 37). ${processos.length} operações em ${Object.keys(porArea).length} áreas.`}
+        descricao={`Operações de tratamento de dados pessoais de ${cliente.nome} (art. 37). ${todas.length} operações em ${new Set(todas.map((p) => p.area)).size} áreas.`}
         acoes={
           <>
             <a href={`/c/${cliente.id}/inventario/csv`} className="botao-secundario">
@@ -54,6 +88,20 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
 
       <AbasInventario clienteId={cliente.id} contagens={inv.contagens} />
 
+      {filtro && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3 rounded-campo border border-linha bg-marca-clara px-3 py-2 text-[13px]">
+          <span>
+            Mostrando {processos.length} de {todas.length} operações · {filtro}
+          </span>
+          <Link href={`/c/${cliente.id}/inventario`} className="underline">
+            Limpar filtro
+          </Link>
+          <Link href={`/c/${cliente.id}/indicadores`} className="ml-auto text-tinta-2 underline">
+            Voltar aos indicadores
+          </Link>
+        </p>
+      )}
+
       {processos.length > 0 && (
         <div className="mb-6 flex flex-wrap gap-y-4">
           <Indicador valor={conta((p) => p.risco === "alto")} rotulo="Risco alto" tom={conta((p) => p.risco === "alto") ? "perigo" : undefined} />
@@ -65,7 +113,11 @@ export default async function Inventario({ params }: PageProps<"/c/[cliente]/inv
         </div>
       )}
 
-      {processos.length === 0 ? (
+      {processos.length === 0 && filtro ? (
+        <div className="painel">
+          <Vazio>Nenhuma operação com esse filtro.</Vazio>
+        </div>
+      ) : processos.length === 0 ? (
         <div className="painel">
           <Vazio>
             Nenhuma operação registrada.{" "}

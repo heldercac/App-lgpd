@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ChartColumn,
   AlertTriangle,
   Building2,
   ClipboardCheck,
@@ -59,6 +60,7 @@ function Item({
 
 const SECOES = [
   { trecho: "", rotulo: "Visão geral", icone: LayoutList },
+  { trecho: "/indicadores", rotulo: "Indicadores", icone: ChartColumn },
   { trecho: "/diagnosticos", rotulo: "Diagnósticos", icone: ClipboardCheck },
   { trecho: "/inventario", rotulo: "Registro das operações", icone: FileStack },
   { trecho: "/riscos", rotulo: "Mapa de riscos", icone: Grid3x3 },
