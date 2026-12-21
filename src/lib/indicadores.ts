@@ -4,7 +4,7 @@
 import { situacaoOperador } from "./operadores";
 import { PAPEIS_TERCEIRO, papelDe } from "./agentes";
 import { resumirControles } from "./controles";
-import { BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, VOLUMES, rotuloBaseLegal } from "./lgpd";
+import { BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, FREQUENCIAS, MEIOS, PAPEIS, TRATAMENTOS, VOLUMES, rotuloBaseLegal } from "./lgpd";
 import { nivel } from "./risco";
 import { ROTULO_ORIGEM, type ItemRisco } from "./riscos";
 import type { Acao, Avaliacao, Compartilhamento, Fornecedor, Processo, Risco, Sistema } from "./tipos";
@@ -45,7 +45,19 @@ export interface FontesIndicadores {
   acoes: Acao[];
 }
 
+/** Linha do resumo por área (equivale à tabela dinâmica por área da planilha de inventário). */
+export interface ResumoArea {
+  area: string;
+  operacoes: number;
+  sensiveis: number;
+  riscoAlto: number;
+  semConservacao: number;
+  titulares: string[];
+  nomes: string[];
+}
+
 export interface Painel {
+  areas: ResumoArea[];
   numeros: { rotulo: string; valor: number | string; tom?: "perigo" | "alerta"; href?: string }[];
   grupos: { id: string; titulo: string; descricao: string; distribuicoes: Distribuicao[] }[];
 }
@@ -69,6 +81,33 @@ function contar<T>(itens: T[], chaves: (i: T) => string[], ordem?: readonly stri
 
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const texto = (v: string | null | undefined, vazio: string) => (v && v.trim() ? v.trim() : vazio);
+
+/** Distribuição de um campo de texto das operações, com a ordem da lista de opções e filtro na lista. */
+function porCampo(
+  ps: Processo[],
+  id: string,
+  titulo: string,
+  valores: (p: Processo) => string[],
+  ordem: readonly string[],
+  vazio: string,
+  nota?: string,
+): Distribuicao {
+  const lista = (p: Processo) => {
+    const v = valores(p).map((x) => x.trim()).filter(Boolean);
+    return v.length ? v : [vazio];
+  };
+  const multipla = ps.some((p) => lista(p).length > 1);
+  return {
+    id,
+    titulo,
+    unidade: "operações",
+    total: ps.length,
+    multipla,
+    lista: "inventario",
+    linhas: contar(ps, lista, [...ordem, vazio]).map(([k, qtd]) => ({ rotulo: k, qtd, tom: k === vazio ? ("alerta" as const) : undefined, filtro: { [id]: k } })),
+    nota: multipla ? [nota, "Uma operação pode ter mais de um valor; a soma passa do total."].filter(Boolean).join(" ") : nota,
+  };
+}
 
 export const nivelDaOperacao = (p: Processo): Risco => nivel(p.impacto, p.probabilidade) ?? p.risco;
 
@@ -170,7 +209,31 @@ function registro(f: FontesIndicadores): Distribuicao[] {
     nota: "Arts. 15 e 16.",
   };
 
-  return [bases, natureza, areas, titulares, riscoOp, volume, conservacao];
+  const tratamentos = porCampo(ps, "tratamento", "Operações por tipo de tratamento", (p) => p.tratamentos ?? [], TRATAMENTOS, "Não informado", "Art. 5º, X.");
+  const frequencia = porCampo(ps, "frequencia", "Operações por frequência do tratamento", (p) => [p.frequencia ?? ""], FREQUENCIAS, "Não informada");
+  const meio = porCampo(ps, "meio", "Operações por meio (eletrônico ou papel)", (p) => [p.meio ?? ""], MEIOS, "Não informado");
+  const papel = porCampo(ps, "papel", "Papel do cliente na operação", (p) => [p.papel ?? ""], PAPEIS, "Não informado", "Agente de tratamento: controlador ou operador (art. 5º, VI, VII e IX).");
+
+  const nomeSistema = new Map(f.sistemas.map((x) => [x.id, x.nome]));
+  const sistemasOp: Distribuicao = {
+    id: "sistema",
+    titulo: "Operações por sistema",
+    unidade: "operações",
+    total,
+    multipla: true,
+    lista: "inventario",
+    linhas: contar(ps, (p) => {
+      const ids = (p.sistema_ids ?? []).filter((id) => nomeSistema.has(id));
+      return ids.length ? ids : ["nenhum"];
+    }).map(([k, qtd]) =>
+      k === "nenhum"
+        ? { rotulo: "Sem sistema vinculado", qtd, tom: "alerta" as const, filtro: { sistema: "nenhum" } }
+        : { rotulo: nomeSistema.get(k)!, qtd, filtro: { sistema: k } },
+    ),
+    nota: "Uma operação pode usar mais de um sistema; a soma passa do total.",
+  };
+
+  return [bases, natureza, areas, titulares, tratamentos, papel, frequencia, meio, sistemasOp, riscoOp, volume, conservacao];
 }
 
 // ------------------------------------------------------------------ segurança e riscos
@@ -229,6 +292,41 @@ function seguranca(f: FontesIndicadores): Distribuicao[] {
     nota: "Formas sem proteção (e-mail comum, mensageiro, arquivo sem segurança) aparecem em vermelho.",
   };
 
+  const pontosComp = cs.map((c) => (c.impacto && c.probabilidade ? c.impacto * c.probabilidade : null));
+  const avaliados = pontosComp.filter((x): x is number => x !== null);
+  const pontuacaoComp: Distribuicao = {
+    id: "pontuacao-compartilhado",
+    titulo: "Uso compartilhado por pontuação de risco",
+    unidade: "fluxos",
+    total: cs.length,
+    lista: "inventario/compartilhamentos",
+    linhas: [
+      ...[...new Set(avaliados)]
+        .sort((a, b) => b - a)
+        .map((pt) => ({
+          rotulo: `${pt} pontos`,
+          detalhe: ROTULO_NIVEL[(pt >= 15 ? "alto" : pt >= 7 ? "medio" : "baixo") as Risco],
+          qtd: avaliados.filter((x) => x === pt).length,
+          tom: TOM_NIVEL[(pt >= 15 ? "alto" : pt >= 7 ? "medio" : "baixo") as Risco],
+        })),
+      { rotulo: "Sem avaliação", qtd: pontosComp.filter((x) => x === null).length, tom: "neutro" as const },
+    ].filter((l) => l.qtd > 0),
+    nota: "Impacto × probabilidade de cada fluxo de uso compartilhado.",
+  };
+
+  const freqComp: Distribuicao = {
+    id: "frequencia-compartilhado",
+    titulo: "Uso compartilhado por frequência",
+    unidade: "fluxos",
+    total: cs.length,
+    lista: "inventario/compartilhamentos",
+    linhas: contar(cs, (c) => [texto(c.frequencia, "Não informada")], [...FREQUENCIAS, "Não informada"]).map(([k, qtd]) => ({
+      rotulo: k,
+      qtd,
+      tom: k === "Não informada" ? ("alerta" as const) : undefined,
+    })),
+  };
+
   const resumos = f.sistemas.map((s) => ({ s, r: resumirControles(s.controles) }));
   const soma = resumos.reduce(
     (a, { r }) => ({ atende: a.atende + r.atende, parcial: a.parcial + r.parcial, nao: a.nao + r.nao, na: a.na + r.na, aClassificar: a.aClassificar + r.aClassificar }),
@@ -277,7 +375,9 @@ function seguranca(f: FontesIndicadores): Distribuicao[] {
     porNivel("residualNivel", "Riscos por nível residual", "Depois do tratamento decidido."),
     pontuacao,
     origem,
+    pontuacaoComp,
     metodos,
+    freqComp,
     controles,
     sistemas,
     hospedagem,
@@ -367,7 +467,20 @@ export function montarPainel(f: FontesIndicadores, hoje = new Date().toISOString
   const altos = f.riscos.filter((r) => r.nivel === "alto").length;
   const concluidas = f.acoes.filter((a) => a.situacao === "concluida").length;
   const indices = f.sistemas.map((s) => resumirControles(s.controles).indice).filter((i): i is number => i !== null);
+  const areas = contar(ps, (p) => [texto(p.area, "Sem área")]).map(([area]) => {
+    const da = ps.filter((p) => texto(p.area, "Sem área") === area);
+    return {
+      area,
+      operacoes: da.length,
+      sensiveis: da.filter((p) => p.dados_sensiveis).length,
+      riscoAlto: da.filter((p) => nivelDaOperacao(p) === "alto").length,
+      semConservacao: da.filter((p) => !p.retencao || /não definido/i.test(p.retencao)).length,
+      titulares: [...new Set(da.flatMap((p) => p.categorias_titulares))],
+      nomes: da.map((p) => p.nome),
+    };
+  });
   return {
+    areas,
     numeros: [
       { rotulo: "Operações de tratamento", valor: ps.length, href: "inventario" },
       { rotulo: "Com dado sensível", valor: `${percentual(sensiveis, ps.length)}%` },

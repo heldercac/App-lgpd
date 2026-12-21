@@ -115,6 +115,59 @@ export default async function Indicadores({ params }: PageProps<"/c/[cliente]/in
             ))}
           </div>
 
+          {painel.areas.length > 0 && (
+            <div className="mb-10">
+              <div className="mb-3">
+                <h2 className="text-[15px] font-semibold">Resumo por área</h2>
+                <p className="text-[13px] text-tinta-2">Operações de tratamento de cada área, com os pontos que pedem atenção.</p>
+              </div>
+              <div className="painel overflow-x-auto">
+                <table className="tabela">
+                  <thead>
+                    <tr>
+                      <th>Área</th>
+                      <th className="text-right">Operações</th>
+                      <th className="text-right">Com dado sensível</th>
+                      <th className="text-right">Risco alto</th>
+                      <th className="text-right">Sem prazo de conservação</th>
+                      <th>Titulares</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {painel.areas.map((a) => {
+                      const q = (extra: Record<string, string> = {}) => `${base}/inventario?${new URLSearchParams({ area: a.area, ...extra })}`;
+                      const num = (v: number, extra: Record<string, string>, cor: string) =>
+                        v ? (
+                          <Link href={q(extra)} className={`${cor} hover:underline`}>
+                            {v}
+                          </Link>
+                        ) : (
+                          <span className="text-tinta-3">0</span>
+                        );
+                      return (
+                        <tr key={a.area}>
+                          <td>
+                            <Link href={q()} className="font-medium hover:underline">
+                              {a.area}
+                            </Link>
+                            <div className="line-clamp-1 max-w-[360px] text-[12px] text-tinta-3" title={a.nomes.join("; ")}>
+                              {a.nomes.join("; ")}
+                            </div>
+                          </td>
+                          <td className="text-right font-mono">{a.operacoes}</td>
+                          <td className="text-right font-mono">{num(a.sensiveis, { natureza: "sensivel" }, "text-alerta")}</td>
+                          <td className="text-right font-mono">{num(a.riscoAlto, { risco: "alto" }, "text-perigo")}</td>
+                          <td className="text-right font-mono">{num(a.semConservacao, { conservacao: "pendente" }, "text-alerta")}</td>
+                          <td className="max-w-[260px] text-[12.5px] text-tinta-2">{a.titulares.join(", ") || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {painel.grupos.map((g) => (
             <div key={g.id} className="mb-10">
               <div className="mb-3">

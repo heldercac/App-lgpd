@@ -20,6 +20,21 @@ export async function GET(_req: Request, ctx: RouteContext<"/c/[cliente]/indicad
       { titulo: "Conta", largura: 18 },
     ],
     linhas: linhasParaPlanilha(painel),
+    extras: [
+      {
+        aba: "Resumo por área",
+        colunas: [
+          { titulo: "Área", largura: 26 },
+          { titulo: "Operações", largura: 11 },
+          { titulo: "Com dado sensível", largura: 12 },
+          { titulo: "Risco alto", largura: 10 },
+          { titulo: "Sem prazo de conservação", largura: 14 },
+          { titulo: "Titulares", largura: 40 },
+          { titulo: "Operações de tratamento", largura: 70 },
+        ],
+        linhas: painel.areas.map((a) => [a.area, a.operacoes, a.sensiveis, a.riscoAlto, a.semConservacao, a.titulares.join(", "), a.nomes.join("; ")]),
+      },
+    ],
   });
   return new Response(arquivo as BodyInit, {
     headers: {

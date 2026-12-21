@@ -21,7 +21,12 @@ function Lista({ itens, max = 4 }: { itens: string[]; max?: number }) {
   );
 }
 
-type Filtros = { base?: string; natureza?: string; area?: string; titular?: string; risco?: string; volume?: string; conservacao?: string };
+type Filtros = {
+  base?: string; natureza?: string; area?: string; titular?: string; risco?: string; volume?: string; conservacao?: string;
+  tratamento?: string; frequencia?: string; meio?: string; papel?: string; sistema?: string;
+};
+
+const ou = (v: string | null | undefined, vazio: string) => v?.trim() || vazio;
 
 const semConservacao = (p: Processo) => !p.retencao || /não definido/i.test(p.retencao);
 
@@ -35,11 +40,16 @@ function aplicarFiltros(lista: Processo[], f: Filtros) {
     if (f.risco && nivelDaOperacao(p) !== f.risco) return false;
     if (f.volume && (p.volume?.trim() || "Não informado") !== f.volume) return false;
     if (f.conservacao && (f.conservacao === "pendente") !== semConservacao(p)) return false;
+    if (f.tratamento && !((p.tratamentos ?? []).length ? p.tratamentos! : ["Não informado"]).includes(f.tratamento)) return false;
+    if (f.frequencia && ou(p.frequencia, "Não informada") !== f.frequencia) return false;
+    if (f.meio && ou(p.meio, "Não informado") !== f.meio) return false;
+    if (f.papel && ou(p.papel, "Não informado") !== f.papel) return false;
+    if (f.sistema && (f.sistema === "nenhum" ? (p.sistema_ids ?? []).length > 0 : !(p.sistema_ids ?? []).includes(f.sistema))) return false;
     return true;
   });
 }
 
-function descreverFiltros(f: Filtros) {
+function descreverFiltros(f: Filtros, nomeSistema: (id: string) => string | undefined) {
   const partes: string[] = [];
   if (f.base) partes.push(f.base === "nenhuma" ? "sem hipótese legal" : `hipótese legal: ${rotuloBaseLegal(f.base)}`);
   if (f.natureza) partes.push(f.natureza === "sensivel" ? "com dado sensível" : "somente dado pessoal");
@@ -48,6 +58,11 @@ function descreverFiltros(f: Filtros) {
   if (f.risco) partes.push(`risco ${ROTULOS.risco[f.risco as Processo["risco"]] ?? f.risco}`);
   if (f.volume) partes.push(`volume: ${f.volume}`);
   if (f.conservacao) partes.push(f.conservacao === "pendente" ? "sem prazo de conservação" : "com prazo de conservação");
+  if (f.tratamento) partes.push(`tratamento: ${f.tratamento}`);
+  if (f.frequencia) partes.push(`frequência: ${f.frequencia}`);
+  if (f.meio) partes.push(`meio: ${f.meio}`);
+  if (f.papel) partes.push(`papel do cliente: ${f.papel}`);
+  if (f.sistema) partes.push(f.sistema === "nenhum" ? "sem sistema vinculado" : `sistema: ${nomeSistema(f.sistema) ?? "não encontrado"}`);
   return partes.join(" · ");
 }
 
@@ -56,7 +71,7 @@ export default async function Inventario({ params, searchParams }: PageProps<"/c
   const filtros = (await searchParams) as Filtros;
   const inv = await carregarInventario(cliente.id);
   const todas = inv.processos;
-  const filtro = descreverFiltros(filtros);
+  const filtro = descreverFiltros(filtros, (id) => inv.sistemas.find((s) => s.id === id)?.nome);
   const processos = filtro ? aplicarFiltros(todas, filtros) : todas;
   const conta = (f: (p: Processo) => boolean) => processos.filter(f).length;
   const nomeSistema = (id: string) => inv.sistemas.find((s) => s.id === id)?.nome;
