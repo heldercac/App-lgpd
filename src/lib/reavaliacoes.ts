@@ -2,9 +2,9 @@
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
 import { DIAS_EFICACIA, coberturaPorArea, situacaoEficacia } from "./acoes-educativas";
-import type { AcaoEducativa, Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "./tipos";
+import type { SiteCookies, AcaoEducativa, Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo" | "transferencia" | "educacao";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo" | "transferencia" | "educacao" | "cookies";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -16,6 +16,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   impacto: { rotulo: "Relatório de impacto", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
   legitimo: { rotulo: "Legítimo interesse", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
   transferencia: { rotulo: "Transferência internacional", regra: "12 meses após a avaliação, ou a data definida nela" },
+  cookies: { rotulo: "Cookies", regra: "Lista de cookies de cada site conferida a cada 12 meses" },
   educacao: { rotulo: "Ações educativas", regra: "Cada área do registro: 12 meses após a última ação; eficácia 30 dias após a ação" },
 };
 
@@ -49,6 +50,7 @@ export interface FontesReavaliacao {
   avaliacoesLegitimo?: AvaliacaoLegitimoInteresse[];
   transferencias?: TransferenciaInternacional[];
   acoesEducativas?: AcaoEducativa[];
+  sitesCookies?: SiteCookies[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -211,6 +213,20 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       const data = a.eficacia_prevista ?? somarDias(a.data!, DIAS_EFICACIA);
       r.push({ tipo: "educacao", cliente_id: f.cliente_id, data, titulo: `Eficácia: ${a.titulo}`, detalhe: `Ação realizada em ${br(a.data!)}`, situacao: situacao(data), href: `acoes-educativas/${a.id}` });
     }
+  }
+
+  for (const s of f.sitesCookies ?? []) {
+    if (!s.ativo) continue;
+    const data = s.proxima_revisao ?? hoje;
+    r.push({
+      tipo: "cookies",
+      cliente_id: f.cliente_id,
+      data,
+      titulo: s.dominio || s.nome,
+      detalhe: s.revisado_em ? `Cookies conferidos em ${br(s.revisado_em)}` : "Lista de cookies nunca conferida",
+      situacao: s.proxima_revisao ? situacao(data) : "vencida",
+      href: `cookies/${s.id}`,
+    });
   }
 
   return r.sort((a, b) => a.data.localeCompare(b.data));

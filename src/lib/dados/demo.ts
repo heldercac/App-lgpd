@@ -1,6 +1,7 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa, SiteCookies, ConsentimentoCookies, CategoriaOpcional, AcaoConsentimento } from "../tipos";
+import { assinaturaCookies, bannerPadrao, completar } from "../cookies";
 import { pautaSugerida } from "../acoes-educativas";
 import { respostasIniciais, textoLegitimo } from "../legitimo-interesse";
 import { rascunhoInicial } from "../impacto";
@@ -30,6 +31,8 @@ export interface BaseDemo {
   avaliacoes_legitimo_interesse: AvaliacaoLegitimoInteresse[];
   transferencias_internacionais: TransferenciaInternacional[];
   acoes_educativas: AcaoEducativa[];
+  sites_cookies: SiteCookies[];
+  consentimentos_cookies: ConsentimentoCookies[];
   protocolo: number;
 }
 
@@ -673,7 +676,88 @@ function criarBase(): BaseDemo {
   ];
   const ae2 = acoes_educativas.find((a) => a.id === "ae2")!;
   ae2.conteudo = pautaSugerida(ae2.temas, ae2.areas, processos);
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, acoes_educativas, protocolo: 45 };
+
+  // Cookies: site institucional da fundição com banner instalado; site da clínica cadastrado, sem instalação
+  const ck = (nome: string, campos: Partial<SiteCookies["cookies"][number]> = {}) =>
+    completar({ nome, fornecedor: null, categoria: "necessarios", finalidade: null, duracao: null, terceiro: false, pais: null, ...campos });
+  const cookiesFundicao = [
+    ck("PHPSESSID"),
+    ck("__cf_bm", { categoria: "necessarios" }),
+    ck("consentimento_cookies_sa1demo0000000000000", { categoria: "necessarios" }),
+    ck("_ga", { categoria: "estatisticas" }),
+    ck("_ga_ABC123", { categoria: "estatisticas" }),
+    ck("_gcl_au", { categoria: "publicidade" }),
+    ck("_fbp", { categoria: "publicidade" }),
+    ck("YSC", { categoria: "funcionais", terceiro: true }),
+    ck("idioma_preferido", { categoria: "funcionais", fornecedor: "Site", duracao: "1 ano", finalidade: "Guarda o idioma escolhido pelo visitante." }),
+  ];
+  const cli1 = clientes.find((c) => c.id === "c1")!;
+  const cli2 = clientes.find((c) => c.id === "c2")!;
+  const sites_cookies: SiteCookies[] = [
+    {
+      id: "sc1",
+      cliente_id: "c1",
+      nome: "Site institucional",
+      dominio: "serraazul.example",
+      chave: "sa1demo0000000000000",
+      ativo: true,
+      banner: bannerPadrao(cli1),
+      cookies: cookiesFundicao,
+      versao: 2,
+      assinatura: assinaturaCookies(cookiesFundicao),
+      revisado_em: dataEmDias(-75),
+      proxima_revisao: dataEmDias(290),
+      criado_em: haDias(200),
+      atualizado_em: haDias(75),
+    },
+    {
+      id: "sc2",
+      cliente_id: "c2",
+      nome: "Site de agendamento",
+      dominio: "bemviver.example",
+      chave: "bv2demo0000000000000",
+      ativo: true,
+      banner: { ...bannerPadrao(cli2), posicao: "canto", cor: "#2d5b8a" },
+      cookies: [ck("JSESSIONID"), ck("_ga", { categoria: "estatisticas" }), ck("_hjSessionUser_123", { categoria: "estatisticas" }), ck("agenda_token", { categoria: "necessarios" })],
+      versao: 1,
+      assinatura: "",
+      revisado_em: null,
+      proxima_revisao: null,
+      criado_em: haDias(10),
+      atualizado_em: haDias(10),
+    },
+  ];
+  sites_cookies[1].assinatura = assinaturaCookies(sites_cookies[1].cookies);
+
+  // ~45 dias de escolhas no site da fundição, com sorteio fixo (sempre os mesmos números)
+  let semente = 7;
+  const sorteio = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+  const navegadores = ["Chrome / Windows", "Chrome / Android", "Safari / iOS", "Edge / Windows", "Firefox / Linux"];
+  const paginas = ["/", "/", "/produtos", "/contato", "/trabalhe-conosco", "/sobre"];
+  const consentimentos_cookies: ConsentimentoCookies[] = [];
+  for (let i = 0; i < 160; i++) {
+    const x = sorteio();
+    const acao: AcaoConsentimento = x < 0.55 ? "aceitar_todos" : x < 0.82 ? "rejeitar" : "personalizar";
+    const escolhas: Record<CategoriaOpcional, boolean> =
+      acao === "aceitar_todos"
+        ? { funcionais: true, estatisticas: true, publicidade: true }
+        : acao === "rejeitar"
+          ? { funcionais: false, estatisticas: false, publicidade: false }
+          : { funcionais: sorteio() < 0.8, estatisticas: sorteio() < 0.7, publicidade: false };
+    consentimentos_cookies.push({
+      id: `cc${i}`,
+      cliente_id: "c1",
+      site_id: "sc1",
+      registrado_em: new Date(agora() - Math.floor(sorteio() * 45 * dia) - 3_600_000).toISOString(),
+      identificador: `demo-${(i * 7919).toString(36).padStart(6, "0")}-visitante`,
+      versao: 2,
+      escolhas,
+      acao,
+      pagina: paginas[Math.floor(sorteio() * paginas.length)],
+      navegador: navegadores[Math.floor(sorteio() * navegadores.length)],
+    });
+  }
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, acoes_educativas, sites_cookies, consentimentos_cookies, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

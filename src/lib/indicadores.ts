@@ -8,7 +8,8 @@ import { BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, FREQUENCIAS, MEIOS, PAPEIS, TRATA
 import { nivel } from "./risco";
 import { ROTULO_ORIGEM, type ItemRisco } from "./riscos";
 import { SITUACOES_COBERTURA, coberturaPorArea } from "./acoes-educativas";
-import type { Acao, AcaoEducativa, Avaliacao, Compartilhamento, Fornecedor, Processo, Risco, Sistema } from "./tipos";
+import { ACOES_CONSENTIMENTO } from "./cookies";
+import type { ConsentimentoCookies, Acao, AcaoEducativa, Avaliacao, Compartilhamento, Fornecedor, Processo, Risco, Sistema } from "./tipos";
 
 export type TomBarra = "neutro" | "perigo" | "alerta" | "ok" | "info";
 
@@ -45,6 +46,8 @@ export interface FontesIndicadores {
   riscos: ItemRisco[];
   acoes: Acao[];
   acoesEducativas?: AcaoEducativa[];
+  /** escolhas dos visitantes nos últimos 90 dias */
+  consentimentos?: ConsentimentoCookies[];
 }
 
 /** Linha do resumo por área (equivale à tabela dinâmica por área da planilha de inventário). */
@@ -475,6 +478,20 @@ function gestao(f: FontesIndicadores, hoje: string): Distribuicao[] {
       nota: "Cada área do registro recebe ao menos uma ação educativa a cada 12 meses (arts. 41, § 2º, III, e 50).",
     });
   }
+  if (f.consentimentos?.length) {
+    const cs = f.consentimentos;
+    lista.push({
+      id: "cookies",
+      titulo: "Escolhas sobre cookies (90 dias)",
+      unidade: "escolhas",
+      total: cs.length,
+      lista: "cookies",
+      linhas: (Object.keys(ACOES_CONSENTIMENTO) as (keyof typeof ACOES_CONSENTIMENTO)[])
+        .map((k) => ({ rotulo: ACOES_CONSENTIMENTO[k].rotulo, qtd: cs.filter((c) => c.acao === k).length, tom: ACOES_CONSENTIMENTO[k].tom as TomBarra }))
+        .filter((l) => l.qtd > 0),
+      nota: "Escolhas registradas pelo banner nos sites do cliente (arts. 7º, I, e 8º).",
+    });
+  }
   return lista;
 }
 
@@ -508,7 +525,7 @@ export function montarPainel(f: FontesIndicadores, hoje = new Date().toISOString
     grupos: [
       { id: "registro", titulo: "Registro das operações", descricao: "Como os dados pessoais são tratados (art. 37).", distribuicoes: registro(f) },
       { id: "seguranca", titulo: "Segurança e riscos", descricao: "Riscos à privacidade e medidas de segurança (arts. 46 e 50).", distribuicoes: seguranca(f) },
-      { id: "gestao", titulo: "Terceiros, plano de ação e ações educativas", descricao: "Operadores, controladores, andamento do plano e orientação das equipes (arts. 39, 41 e 50).", distribuicoes: gestao(f, hoje) },
+      { id: "gestao", titulo: "Terceiros, plano, ações educativas e cookies", descricao: "Operadores, controladores, andamento do plano, orientação das equipes e consentimento nos sites (arts. 8º, 39, 41 e 50).", distribuicoes: gestao(f, hoje) },
     ],
   };
 }

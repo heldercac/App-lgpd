@@ -4,7 +4,9 @@ import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio } from "@/component
 import { listarAcoes, listarAvaliacoes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
 import { calcularResultado, obterModelo } from "@/lib/questionarios/modelos";
 import { ROTULOS, baseLegalDeSensivel, diasAte, formatarData } from "@/lib/lgpd";
-import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores, avaliacoesLegitimo, transferencias, sistemas as tabelaSistemas, compartilhamentos as tabelaCompartilhamentos, relatoriosImpacto, revisoesRiscos, acoesEducativas } from "@/lib/dados/inventario";
+import { documentos as tabelaDocumentos, fornecedores as tabelaOperadores, avaliacoesLegitimo, transferencias, sistemas as tabelaSistemas, compartilhamentos as tabelaCompartilhamentos, relatoriosImpacto, revisoesRiscos, acoesEducativas, sitesCookies } from "@/lib/dados/inventario";
+import { ultimosRegistros } from "@/lib/dados/cookies";
+import { situacaoSite } from "@/lib/cookies";
 import { triar } from "@/lib/impacto";
 import { indicios, indiciosSemRegistro, situacaoTransferencia } from "@/lib/transferencia";
 import { situacaoOperador } from "@/lib/operadores";
@@ -73,7 +75,7 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
   if (rr.semTratamento) pontos.unshift({ texto: `${rr.semTratamento} ${rr.semTratamento === 1 ? "risco médio ou alto sem tratamento" : "riscos médios ou altos sem tratamento"}.`, href: "riscos?situacao=sem_tratamento" });
   if (rr.aguardando) pontos.unshift({ texto: `${rr.aguardando} ${rr.aguardando === 1 ? "risco residual acima de baixo aguarda" : "riscos residuais acima de baixo aguardam"} decisão da diretoria.`, href: "riscos?situacao=aguardando_diretoria" });
   // registro das operações e diagnóstico (operadores e documentos já entram nos pontos acima)
-  const [revisoes, impactos, legitimos, transf, sis, comp, educ] = await Promise.all([
+  const [revisoes, impactos, legitimos, transf, sis, comp, educ, sitesCk, ultimosCk] = await Promise.all([
     revisoesRiscos.listar(cliente.id),
     relatoriosImpacto.listar(cliente.id),
     avaliacoesLegitimo.listar(cliente.id),
@@ -81,6 +83,8 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
     tabelaSistemas.listar(cliente.id),
     tabelaCompartilhamentos.listar(cliente.id),
     acoesEducativas.listar(cliente.id),
+    sitesCookies.listar(cliente.id),
+    ultimosRegistros(cliente.id),
   ]);
   const semCadastro = indiciosSemRegistro(indicios(processos, sis, comp), transf).length;
   if (semCadastro)
@@ -100,13 +104,20 @@ export default async function VisaoGeral({ params }: PageProps<"/c/[cliente]">) 
     if (!ri) pontos.push({ texto: `“${p.nome}” tem critérios de alto risco e não tem relatório de impacto (art. 38).`, href: `impacto/novo?processo=${p.id}` });
     else if (!ri.versao) pontos.push({ texto: `Relatório de impacto de “${p.nome}” ainda não foi aprovado.`, href: `impacto/${ri.id}` });
   }
-  const revisaoMapa = { cliente_id: cliente.id, fornecedores: operadores, documentos: [], avaliacoes, processos, revisoesRiscos: revisoes, relatoriosImpacto: impactos, avaliacoesLegitimo: legitimos, transferencias: transf, acoesEducativas: educ };
+  const revisaoMapa = { cliente_id: cliente.id, fornecedores: operadores, documentos: [], avaliacoes, processos, revisoesRiscos: revisoes, relatoriosImpacto: impactos, avaliacoesLegitimo: legitimos, transferencias: transf, acoesEducativas: educ, sitesCookies: sitesCk };
+  for (const s of sitesCk) {
+    const sc = situacaoSite(s, ultimosCk.get(s.id) ?? null, diaDe(new Date()));
+    if (sc === "sem_cookies") pontos.push({ texto: `Banner de cookies de ${s.dominio || s.nome} sem a lista de cookies.`, href: `cookies/${s.id}/editar` });
+    else if (sc === "sem_registro") pontos.push({ texto: `Banner de cookies de ${s.dominio || s.nome} ainda não registrou escolhas: confira a instalação.`, href: `cookies/${s.id}` });
+  }
   for (const r of reavaliacoesDoCliente(revisaoMapa, diaDe(new Date()))) {
     if (r.situacao !== "vencida" || r.tipo === "operador" || r.tipo === "documento") continue;
     pontos.push({
       texto:
         r.tipo === "diagnostico"
           ? "Diagnóstico de maturidade com mais de 12 meses: refaça para medir a evolução."
+          : r.tipo === "cookies"
+            ? `Cookies de ${r.titulo}: ${r.detalhe.startsWith("Lista") ? "lista nunca conferida no site" : "revisão anual vencida"}.`
           : r.tipo === "educacao"
             ? r.titulo.startsWith("Eficácia: ")
               ? `Ação educativa “${r.titulo.slice(10)}” com avaliação de eficácia vencida.`

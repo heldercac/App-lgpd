@@ -520,3 +520,64 @@ export interface AcaoEducativa {
   criado_em: string;
   atualizado_em: string;
 }
+
+// ------------------------------------------------ cookies e consentimento (arts. 7º, I, 8º e 9º)
+
+export type CategoriaCookie = "necessarios" | "funcionais" | "estatisticas" | "publicidade";
+export type CategoriaOpcional = Exclude<CategoriaCookie, "necessarios">;
+
+export interface CookieSite {
+  nome: string;
+  fornecedor: string | null;
+  categoria: CategoriaCookie;
+  finalidade: string | null;
+  duracao: string | null;
+  /** cookie de terceiro (outro domínio) */
+  terceiro: boolean;
+  /** país onde o fornecedor trata os dados, quando fora do Brasil */
+  pais: string | null;
+}
+
+export interface BannerCookies {
+  titulo: string;
+  texto: string;
+  posicao: "rodape" | "canto" | "centro";
+  cor: string;
+  /** link da política de cookies no site do cliente; vazio = a página gerada pelo sistema */
+  politica_url: string | null;
+}
+
+export interface SiteCookies {
+  id: string;
+  cliente_id: string;
+  nome: string;
+  dominio: string;
+  /** chave pública usada no script do banner */
+  chave: string;
+  ativo: boolean;
+  banner: BannerCookies;
+  cookies: CookieSite[];
+  /** muda quando as categorias ou os cookies mudam: o visitante é consultado de novo */
+  versao: number;
+  assinatura: string;
+  revisado_em: string | null;
+  proxima_revisao: string | null;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export type AcaoConsentimento = "aceitar_todos" | "rejeitar" | "personalizar";
+
+export interface ConsentimentoCookies {
+  id: string;
+  cliente_id: string;
+  site_id: string;
+  registrado_em: string;
+  /** identificador aleatório gerado no navegador (pseudônimo, sem IP) */
+  identificador: string;
+  versao: number;
+  escolhas: Record<CategoriaOpcional, boolean>;
+  acao: AcaoConsentimento;
+  pagina: string | null;
+  navegador: string | null;
+}

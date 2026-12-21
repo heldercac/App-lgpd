@@ -6,8 +6,9 @@ import { situacaoOperador, verificacoesDoOperador } from "./operadores";
 import { PAPEIS_TERCEIRO, papelDe } from "./agentes";
 import { calcularResultado, obterModelo } from "./questionarios/modelos";
 import { resumoRiscos, type ItemRisco } from "./riscos";
+import { ACOES_CONSENTIMENTO } from "./cookies";
 import { MESES_RECICLAGEM, TIPOS_ACAO, coberturaPorArea, presenca } from "./acoes-educativas";
-import type { Acao, AcaoEducativa, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
+import type { SiteCookies, ConsentimentoCookies, Acao, AcaoEducativa, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
 
 export interface FontesRelatorio {
   processos: Processo[];
@@ -20,6 +21,9 @@ export interface FontesRelatorio {
   riscos: ItemRisco[];
   revisoesRiscos?: RevisaoRiscos[];
   acoesEducativas?: AcaoEducativa[];
+  sitesCookies?: SiteCookies[];
+  /** escolhas registradas (ao menos as do mês) */
+  consentimentos?: ConsentimentoCookies[];
 }
 
 // ------------------------------------------------------------------ datas
@@ -131,6 +135,17 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
     planejadas: educ.filter((a) => a.situacao === "planejada" && a.data && a.data >= hoje),
   };
 
+  // Cookies e consentimento nos sites (arts. 7º, I, e 8º)
+  const sitesCk = (f.sitesCookies ?? []).filter((s) => s.ativo);
+  const escolhasMes = (f.consentimentos ?? []).filter((c) => noMes(c.registrado_em));
+  const cookies = {
+    ativo: sitesCk.length > 0,
+    sites: sitesCk.length,
+    escolhas: escolhasMes.length,
+    porAcao: Object.fromEntries((Object.keys(ACOES_CONSENTIMENTO) as (keyof typeof ACOES_CONSENTIMENTO)[]).map((k) => [k, escolhasMes.filter((c) => c.acao === k).length])) as Record<keyof typeof ACOES_CONSENTIMENTO, number>,
+    revisaoVencida: sitesCk.filter((s) => !s.proxima_revisao || s.proxima_revisao < hoje).map((s) => s.dominio || s.nome),
+  };
+
   // Próximos 30 dias
   const limite = diaDe(new Date(agora.getTime() + 30 * 86_400_000));
   const proximos: { data: string; tipo: string; descricao: string }[] = [
@@ -161,6 +176,7 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
     registro: { total: f.processos.length, atualizados, sensiveis },
     riscos: { ...riscos, decisoes, revisaoNoMes, ultimaRevisao, revisaoVencida: ultimaRevisao ? ultimaRevisao.proxima_em < hoje : riscos.total > 0 },
     educacao,
+    cookies,
     proximos,
   };
 }
@@ -182,6 +198,7 @@ export function alertas(r: Relatorio): string[] {
   if (r.documentos.revisaoVencida.length) a.push(`${n(r.documentos.revisaoVencida.length, "documento com revisão vencida", "documentos com revisão vencida")}.`);
   if (r.operadores.reavaliacaoVencida.length) a.push(`${n(r.operadores.reavaliacaoVencida.length, "terceiro com verificação vencida", "terceiros com verificação vencida")}.`);
   if (r.educacao.vencidas.length) a.push(`${n(r.educacao.vencidas.length, "área sem ação educativa", "áreas sem ação educativa")} nos últimos ${MESES_RECICLAGEM} meses.`);
+  if (r.cookies.revisaoVencida.length) a.push(`Lista de cookies sem revisão em dia: ${r.cookies.revisaoVencida.join(", ")}.`);
   if (r.plano.atrasadas.length) a.push(`${n(r.plano.atrasadas.length, "ação do plano atrasada", "ações do plano atrasadas")}.`);
   return a;
 }
@@ -323,6 +340,15 @@ export function textoRelatorio(r: Relatorio, cliente: Pick<Cliente, "razao_socia
         ],
         "",
       ),
+    );
+  }
+
+  if (r.cookies.ativo) {
+    const k = r.cookies;
+    const pc = (n: number) => (k.escolhas ? `${Math.round((n / k.escolhas) * 100)}%` : "0%");
+    add("## Cookies e consentimento");
+    add(
+      `${pl(k.sites, "site com banner de consentimento", "sites com banner de consentimento")}. Escolhas registradas no mês: **${k.escolhas}**${k.escolhas ? ` (${pc(k.porAcao.aceitar_todos)} aceitaram todos, ${pc(k.porAcao.rejeitar)} rejeitaram os não necessários, ${pc(k.porAcao.personalizar)} escolheram por categoria)` : ""}.${k.revisaoVencida.length ? ` Revisão da lista de cookies pendente: ${k.revisaoVencida.map(limpo).join(", ")}.` : ""}`,
     );
   }
 
