@@ -581,3 +581,44 @@ export interface ConsentimentoCookies {
   pagina: string | null;
   navegador: string | null;
 }
+
+// ------------------------------------------------ equipe, acessos e histórico (art. 6º, X)
+
+export type Papel = "admin" | "analista" | "leitura" | "cliente";
+
+export interface Membro {
+  id: string;
+  nome: string;
+  email: string;
+  papel: Papel;
+  /** só para o papel "cliente": a empresa a que a pessoa tem acesso */
+  cliente_id: string | null;
+  ativo: boolean;
+  criado_em: string;
+}
+
+export interface Convite {
+  id: string;
+  email: string;
+  nome: string | null;
+  papel: Papel;
+  cliente_id: string | null;
+  token: string;
+  criado_em: string;
+  expira_em: string;
+  aceito_em: string | null;
+}
+
+export type OperacaoHistorico = "inclusao" | "alteracao" | "exclusao";
+
+export interface RegistroHistorico {
+  id: string;
+  cliente_id: string | null;
+  tabela: string;
+  registro_id: string;
+  descricao: string | null;
+  operacao: OperacaoHistorico;
+  campos: string[];
+  usuario_nome: string | null;
+  em: string;
+}

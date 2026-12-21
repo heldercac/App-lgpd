@@ -1,10 +1,12 @@
+import { exigirEquipe } from "@/app/(app)/acesso";
 import { Formulario } from "@/componentes/formulario";
 import { Cabecalho, Campo } from "@/componentes/ui";
 import { salvarCliente } from "@/app/(app)/acoes";
 
 export const metadata = { title: "Novo cliente" };
 
-export default function NovoCliente() {
+export default async function NovoCliente() {
+  await exigirEquipe();
   return (
     <>
       <Cabecalho titulo="Novo cliente" voltar={{ href: "/clientes", rotulo: "Clientes" }} />

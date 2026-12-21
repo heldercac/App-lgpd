@@ -1,3 +1,4 @@
+import { exigirEquipe } from "@/app/(app)/acesso";
 import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Secao, Vazio, tomRisco } from "@/componentes/ui";
 import { listarAcoes, listarClientes, listarIncidentes, listarProcessos, listarSolicitacoes } from "@/lib/dados";
@@ -18,6 +19,7 @@ interface Pendencia {
 }
 
 export default async function Painel() {
+  await exigirEquipe();
   const [clientes, solicitacoes, incidentes, acoes] = await Promise.all([
     listarClientes(),
     listarSolicitacoes(),

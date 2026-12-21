@@ -1,3 +1,4 @@
+import { exigirEquipe } from "@/app/(app)/acesso";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Cabecalho, Etiqueta, Vazio } from "@/componentes/ui";
@@ -9,6 +10,7 @@ export const metadata = { title: "Clientes" };
 const TOM = { implantacao: "info", manutencao: "ok", pausado: "neutro" } as const;
 
 export default async function Clientes() {
+  await exigirEquipe();
   const clientes = await listarClientes();
   return (
     <>

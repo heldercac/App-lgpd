@@ -6,6 +6,7 @@ import { criarClienteSupabase } from "../supabase/servidor";
 import type { Controles } from "../controles";
 import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa, SiteCookies } from "../tipos";
 import { baseDemo, type BaseDemo } from "./demo";
+import { historicoDemo } from "./equipe";
 
 type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos" | "riscos" | "relatorios_mensais" | "revisoes_riscos" | "relatorios_impacto" | "avaliacoes_legitimo_interesse" | "transferencias_internacionais" | "acoes_educativas" | "sites_cookies";
 type Registro = { id: string; cliente_id: string };
@@ -34,8 +35,16 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
         const lista = memoria();
         if (id) {
           const i = lista.findIndex((r) => r.id === id);
-          if (i >= 0) lista[i] = { ...lista[i], ...dados };
-        } else lista.push({ ...dados, id: crypto.randomUUID() } as T);
+          if (i >= 0) {
+            const antes = { ...lista[i] };
+            lista[i] = { ...lista[i], ...dados };
+            await historicoDemo(tabela, antes, lista[i]);
+          }
+        } else {
+          const novo = { ...dados, id: crypto.randomUUID() } as T;
+          lista.push(novo);
+          await historicoDemo(tabela, null, novo);
+        }
         return;
       }
       const sb = await criarClienteSupabase();
@@ -48,6 +57,7 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
       if (MODO_DEMO) {
         const novo = { ...dados, id: crypto.randomUUID() } as T;
         memoria().push(novo);
+        await historicoDemo(tabela, null, novo);
         return novo;
       }
       const sb = await criarClienteSupabase();
@@ -57,7 +67,11 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
     async atualizar(id: string, campos: Partial<Omit<T, "id" | "cliente_id">>): Promise<void> {
       if (MODO_DEMO) {
         const r = memoria().find((x) => x.id === id);
-        if (r) Object.assign(r, campos);
+        if (r) {
+          const antes = { ...r };
+          Object.assign(r, campos);
+          await historicoDemo(tabela, antes, r);
+        }
         return;
       }
       const sb = await criarClienteSupabase();
@@ -67,7 +81,10 @@ function tabelaDoCliente<T extends Registro>(tabela: Tabela, ordem: keyof T & st
       if (MODO_DEMO) {
         const lista = memoria();
         const i = lista.findIndex((r) => r.id === id);
-        if (i >= 0) lista.splice(i, 1);
+        if (i >= 0) {
+          const [antes] = lista.splice(i, 1);
+          await historicoDemo(tabela, antes, null);
+        }
         return;
       }
       const sb = await criarClienteSupabase();

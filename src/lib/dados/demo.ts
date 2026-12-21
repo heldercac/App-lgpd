@@ -1,6 +1,6 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa, SiteCookies, ConsentimentoCookies, CategoriaOpcional, AcaoConsentimento } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa, SiteCookies, ConsentimentoCookies, CategoriaOpcional, AcaoConsentimento, Membro, Convite, RegistroHistorico } from "../tipos";
 import { assinaturaCookies, bannerPadrao, completar } from "../cookies";
 import { pautaSugerida } from "../acoes-educativas";
 import { respostasIniciais, textoLegitimo } from "../legitimo-interesse";
@@ -33,6 +33,9 @@ export interface BaseDemo {
   acoes_educativas: AcaoEducativa[];
   sites_cookies: SiteCookies[];
   consentimentos_cookies: ConsentimentoCookies[];
+  membros: Membro[];
+  convites: Convite[];
+  historico: RegistroHistorico[];
   protocolo: number;
 }
 
@@ -729,6 +732,19 @@ function criarBase(): BaseDemo {
   ];
   sites_cookies[1].assinatura = assinaturaCookies(sites_cookies[1].cookies);
 
+  // Equipe da consultoria (nomes fictícios) e uma pessoa da diretoria da fundição com acesso de cliente
+  const membros: Membro[] = [
+    { id: "u-admin", nome: "Consultor (demonstração)", email: "demo@consultoria.example", papel: "admin", cliente_id: null, ativo: true, criado_em: haDias(300) },
+    { id: "u-ana", nome: "Ana Ribeiro", email: "ana.ribeiro@consultoria.example", papel: "analista", cliente_id: null, ativo: true, criado_em: haDias(120) },
+    { id: "u-auditor", nome: "Paulo Mendes", email: "paulo.mendes@consultoria.example", papel: "leitura", cliente_id: null, ativo: true, criado_em: haDias(40) },
+    { id: "u-cliente", nome: "Renata Lopes (diretoria)", email: "renata.lopes@serraazul.example", papel: "cliente", cliente_id: "c1", ativo: true, criado_em: haDias(30) },
+  ];
+  const historico: RegistroHistorico[] = [
+    { id: "h1", cliente_id: "c1", tabela: "processos", registro_id: "p1", descricao: processos.find((p) => p.id === "p1")?.nome ?? "Operação", operacao: "alteracao", campos: ["base_legal", "retencao"], usuario_nome: "Ana Ribeiro", em: haDias(6) },
+    { id: "h2", cliente_id: "c1", tabela: "acoes_educativas", registro_id: "ae2", descricao: "Reciclagem anual do RH e da Segurança do Trabalho", operacao: "inclusao", campos: [], usuario_nome: "Ana Ribeiro", em: haDias(40) },
+    { id: "h3", cliente_id: "c1", tabela: "sites_cookies", registro_id: "sc1", descricao: "Site institucional", operacao: "alteracao", campos: ["cookies", "versao", "assinatura"], usuario_nome: "Consultor (demonstração)", em: haDias(75) },
+  ];
+
   // ~45 dias de escolhas no site da fundição, com sorteio fixo (sempre os mesmos números)
   let semente = 7;
   const sorteio = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
@@ -757,7 +773,7 @@ function criarBase(): BaseDemo {
       navegador: navegadores[Math.floor(sorteio() * navegadores.length)],
     });
   }
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, acoes_educativas, sites_cookies, consentimentos_cookies, protocolo: 45 };
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, acoes_educativas, sites_cookies, consentimentos_cookies, membros, convites: [], historico, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

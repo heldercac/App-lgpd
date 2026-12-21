@@ -20,6 +20,8 @@ import type {
   Solicitacao,
 } from "../tipos";
 import { baseDemo } from "./demo";
+import { historicoDemo } from "./equipe";
+export { usuarioAtual, type Usuario } from "./equipe";
 
 const novoId = () => crypto.randomUUID();
 
@@ -80,9 +82,15 @@ export async function salvarProcesso(dados: NovoProcesso, id?: string): Promise<
     const base = baseDemo();
     if (id) {
       const i = base.processos.findIndex((p) => p.id === id);
-      if (i >= 0) base.processos[i] = { ...base.processos[i], ...dados, atualizado_em };
+      if (i >= 0) {
+        const antes = { ...base.processos[i] };
+        base.processos[i] = { ...base.processos[i], ...dados, atualizado_em };
+        await historicoDemo("processos", antes, base.processos[i]);
+      }
     } else {
-      base.processos.push({ ...dados, id: novoId(), atualizado_em });
+      const novo = { ...dados, id: novoId(), atualizado_em };
+      base.processos.push(novo);
+      await historicoDemo("processos", null, novo);
     }
     return;
   }
@@ -96,7 +104,11 @@ export async function atualizarProcesso(id: string, campos: Partial<Omit<Process
   const atualizado_em = new Date().toISOString();
   if (MODO_DEMO) {
     const p = baseDemo().processos.find((x) => x.id === id);
-    if (p) Object.assign(p, campos, { atualizado_em });
+    if (p) {
+      const antes = { ...p };
+      Object.assign(p, campos, { atualizado_em });
+      await historicoDemo("processos", antes, p);
+    }
     return;
   }
   const sb = await criarClienteSupabase();
@@ -138,6 +150,7 @@ export async function criarSolicitacao(dados: NovaSolicitacao): Promise<string> 
       respondida_em: null,
       resposta: null,
     });
+    await historicoDemo("solicitacoes", null, base.solicitacoes[base.solicitacoes.length - 1]);
     return protocolo;
   }
   const sb = await criarClienteSupabase();
@@ -154,7 +167,11 @@ export async function atualizarSolicitacao(id: string, situacao: SituacaoSolicit
   };
   if (MODO_DEMO) {
     const s = baseDemo().solicitacoes.find((x) => x.id === id);
-    if (s) Object.assign(s, alteracao);
+    if (s) {
+      const antes = { ...s };
+      Object.assign(s, alteracao);
+      await historicoDemo("solicitacoes", antes, s);
+    }
     return;
   }
   const sb = await criarClienteSupabase();
@@ -210,7 +227,9 @@ export async function obterIncidente(id: string): Promise<Incidente | null> {
 export async function criarIncidente(dados: NovoIncidente): Promise<string> {
   if (MODO_DEMO) {
     const id = novoId();
-    baseDemo().incidentes.push({ fases: {}, acao_ids: [], ...dados, id, situacao: "aberto", comunicado_anpd: false, comunicado_titulares: false });
+    const novo = { fases: {}, acao_ids: [], ...dados, id, situacao: "aberto" as const, comunicado_anpd: false, comunicado_titulares: false };
+    baseDemo().incidentes.push(novo);
+    await historicoDemo("incidentes", null, novo);
     return id;
   }
   const sb = await criarClienteSupabase();
@@ -220,7 +239,11 @@ export async function criarIncidente(dados: NovoIncidente): Promise<string> {
 export async function atualizarIncidente(id: string, campos: Partial<Omit<Incidente, "id" | "cliente_id">>) {
   if (MODO_DEMO) {
     const i = baseDemo().incidentes.find((x) => x.id === id);
-    if (i) Object.assign(i, campos);
+    if (i) {
+      const antes = { ...i };
+      Object.assign(i, campos);
+      await historicoDemo("incidentes", antes, i);
+    }
     return;
   }
   const sb = await criarClienteSupabase();
@@ -259,7 +282,9 @@ export async function listarAcoes(clienteId?: string): Promise<Acao[]> {
 export async function criarAcao(dados: NovaAcao): Promise<string> {
   if (MODO_DEMO) {
     const id = novoId();
-    baseDemo().acoes.push({ ...dados, id, situacao: "a_fazer", criado_em: new Date().toISOString() });
+    const nova = { ...dados, id, situacao: "a_fazer" as const, criado_em: new Date().toISOString() };
+    baseDemo().acoes.push(nova);
+    await historicoDemo("acoes", null, nova);
     return id;
   }
   const sb = await criarClienteSupabase();
@@ -269,7 +294,11 @@ export async function criarAcao(dados: NovaAcao): Promise<string> {
 export async function atualizarAcao(id: string, situacao: SituacaoAcao) {
   if (MODO_DEMO) {
     const a = baseDemo().acoes.find((x) => x.id === id);
-    if (a) Object.assign(a, { situacao, concluida_em: situacao === "concluida" ? (a.concluida_em ?? new Date().toISOString()) : null });
+    if (a) {
+      const antes = { ...a };
+      Object.assign(a, { situacao, concluida_em: situacao === "concluida" ? (a.concluida_em ?? new Date().toISOString()) : null });
+      await historicoDemo("acoes", antes, a);
+    }
     return;
   }
   const sb = await criarClienteSupabase();
@@ -381,26 +410,3 @@ export async function gerarPlanoDaAvaliacao(avaliacaoId: string, acoes: NovaAcao
 
 // ------------------------------------------------------------------ sessão
 
-export interface Usuario {
-  nome: string;
-  email: string;
-  organizacao: string;
-}
-
-export async function usuarioAtual(): Promise<Usuario | null> {
-  if (MODO_DEMO) return { nome: "Consultor (demonstração)", email: "demo@consultoria.example", organizacao: "Sua Consultoria" };
-  const sb = await criarClienteSupabase();
-  const { data } = await sb.auth.getUser();
-  if (!data.user) return null;
-  const { data: perfil } = await sb
-    .from("perfis")
-    .select("nome, organizacoes(nome)")
-    .eq("id", data.user.id)
-    .maybeSingle();
-  const org = (perfil as { nome: string; organizacoes: { nome: string } | null } | null) ?? null;
-  return {
-    nome: org?.nome ?? data.user.email ?? "",
-    email: data.user.email ?? "",
-    organizacao: org?.organizacoes?.nome ?? "",
-  };
-}

@@ -107,3 +107,13 @@ body {
     @apply rounded-md border border-linha bg-superficie;
   }
 }
+
+/* Perfis que não gravam (somente leitura e cliente): somem os formulários que alteram dados
+   (server actions) e os atalhos de inclusão e edição. O servidor e o banco também barram. */
+[data-somente-leitura] main form:has(input[name^="$ACTION"]):not([data-leitura-ok]),
+[data-somente-leitura] main a[href$="/editar"],
+[data-somente-leitura] main a[href$="/novo"],
+[data-somente-leitura] main a[href*="/novo?"],
+[data-somente-leitura] main a[href$="/importar"] {
+  display: none !important;
+}

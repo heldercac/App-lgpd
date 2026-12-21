@@ -1,3 +1,4 @@
+import { exigirEquipe } from "@/app/(app)/acesso";
 import Link from "next/link";
 import { Cabecalho, Etiqueta, Indicador, Prazo, Vazio } from "@/componentes/ui";
 import { listarClientes } from "@/lib/dados";
@@ -17,6 +18,7 @@ export const metadata = { title: "Reavaliações" };
 const JANELAS = [30, 60, 90, 180] as const;
 
 export default async function Reavaliacoes({ searchParams }: PageProps<"/reavaliacoes">) {
+  await exigirEquipe();
   const sp = await searchParams;
   const janela = JANELAS.find((j) => String(j) === sp.janela) ?? 60;
   const tipo = typeof sp.tipo === "string" && sp.tipo in TIPOS_REAVALIACAO ? (sp.tipo as TipoReavaliacao) : null;

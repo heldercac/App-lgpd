@@ -3,7 +3,7 @@
 import { Check, Copy, Printer } from "lucide-react";
 import { useState } from "react";
 
-export function CopiarLink({ caminho }: { caminho: string }) {
+export function CopiarLink({ caminho, rotulo = "Copiar link para o cliente" }: { caminho: string; rotulo?: string }) {
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     await navigator.clipboard.writeText(window.location.origin + caminho);
@@ -13,7 +13,7 @@ export function CopiarLink({ caminho }: { caminho: string }) {
   return (
     <button type="button" onClick={copiar} className="botao-secundario">
       {copiado ? <Check size={14} /> : <Copy size={14} />}
-      {copiado ? "Link copiado" : "Copiar link para o cliente"}
+      {copiado ? "Link copiado" : rotulo}
     </button>
   );
 }

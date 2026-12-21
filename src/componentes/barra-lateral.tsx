@@ -16,7 +16,7 @@ import {
   SquareGanttChart,
   FileText,
   Grid3x3,
- FileBarChart, CalendarClock, ShieldCheck, Scale, Globe, GraduationCap, Cookie } from "lucide-react";
+ FileBarChart, CalendarClock, ShieldCheck, Scale, Globe, GraduationCap, Cookie, History, Users } from "lucide-react";
 import type { ComponentType } from "react";
 
 interface ClienteResumo {
@@ -27,8 +27,9 @@ interface ClienteResumo {
 
 interface Props {
   clientes: ClienteResumo[];
-  usuario: { nome: string; organizacao: string };
-  sair?: () => Promise<void>;
+  usuario: { id: string; nome: string; organizacao: string; papel: "admin" | "analista" | "leitura" | "cliente" };
+  /** modo demonstração: usuários para trocar de perfil */
+  demo?: { id: string; rotulo: string }[];
 }
 
 function Item({
@@ -74,9 +75,12 @@ const SECOES = [
   { trecho: "/acoes-educativas", rotulo: "Ações educativas", icone: GraduationCap },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },
   { trecho: "/relatorio", rotulo: "Relatório do encarregado", icone: FileBarChart },
+  { trecho: "/historico", rotulo: "Histórico de alterações", icone: History },
 ];
 
-export function BarraLateral({ clientes, usuario, sair }: Props) {
+const ROTULO_PAPEL = { admin: "Administrador", analista: "Analista", leitura: "Somente leitura", cliente: "Cliente" } as const;
+
+export function BarraLateral({ clientes, usuario, demo }: Props) {
   const caminho = usePathname();
   const router = useRouter();
 
@@ -100,16 +104,22 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2.5">
-        <div className="space-y-px">
-          <Item href="/" rotulo="Painel" icone={SquareGanttChart} ativo={caminho === "/"} />
-          <Item href="/clientes" rotulo="Clientes" icone={Building2} ativo={caminho.startsWith("/clientes")} contagem={clientes.length} />
-          <Item href="/reavaliacoes" rotulo="Reavaliações" icone={CalendarClock} ativo={caminho.startsWith("/reavaliacoes")} />
-        </div>
+        {usuario.papel !== "cliente" && (
+          <div className="space-y-px">
+            <Item href="/" rotulo="Painel" icone={SquareGanttChart} ativo={caminho === "/"} />
+            <Item href="/clientes" rotulo="Clientes" icone={Building2} ativo={caminho.startsWith("/clientes")} contagem={clientes.length} />
+            <Item href="/reavaliacoes" rotulo="Reavaliações" icone={CalendarClock} ativo={caminho.startsWith("/reavaliacoes")} />
+            <Item href="/equipe" rotulo="Equipe e acessos" icone={Users} ativo={caminho.startsWith("/equipe")} />
+          </div>
+        )}
 
-        <div className="mt-6 px-2">
+        <div className={usuario.papel === "cliente" ? "px-2" : "mt-6 px-2"}>
           <label htmlFor="cliente" className="rotulo">
-            Cliente
+            {usuario.papel === "cliente" ? "Empresa" : "Cliente"}
           </label>
+          {usuario.papel === "cliente" ? (
+            <div className="mt-1.5 text-[13.5px] font-medium">{clientes[0]?.nome}</div>
+          ) : (
           <select
             id="cliente"
             value={clienteId ?? ""}
@@ -125,6 +135,7 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
               </option>
             ))}
           </select>
+          )}
         </div>
 
         {clienteAtual ? (
@@ -154,15 +165,34 @@ export function BarraLateral({ clientes, usuario, sair }: Props) {
         )}
       </nav>
 
-      <div className="flex items-center gap-2 border-t border-linha px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-medium">{usuario.nome}</div>
+      <div className="border-t border-linha px-4 py-3">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-medium">{usuario.nome}</div>
+            <div className="text-[11.5px] text-tinta-3">{ROTULO_PAPEL[usuario.papel]}</div>
+          </div>
+          {!demo && (
+            <form action="/sair" method="post">
+              <button title="Sair" className="rounded p-1 text-tinta-3 hover:bg-linha/60 hover:text-tinta">
+                <LogOut size={15} strokeWidth={1.75} />
+              </button>
+            </form>
+          )}
         </div>
-        {sair && (
-          <form action={sair}>
-            <button title="Sair" className="rounded p-1 text-tinta-3 hover:bg-linha/60 hover:text-tinta">
-              <LogOut size={15} strokeWidth={1.75} />
-            </button>
+        {demo && (
+          <form action="/demo/usuario" method="get" className="mt-2" data-leitura-ok="">
+            <label htmlFor="demo-usuario" className="rotulo">Ver como</label>
+            <select
+              id="demo-usuario"
+              name="id"
+              defaultValue={usuario.id}
+              onChange={(e) => e.currentTarget.form?.requestSubmit()}
+              className="campo mt-1 h-8 py-0 text-[12.5px]"
+            >
+              {demo.map((d) => (
+                <option key={d.id} value={d.id}>{d.rotulo}</option>
+              ))}
+            </select>
           </form>
         )}
       </div>

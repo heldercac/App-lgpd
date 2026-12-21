@@ -29,6 +29,8 @@ inventário de dados, solicitações de titulares, incidentes e plano de ação 
 | **Incidentes e não conformidades** | Arts. 48 e 50. Relato por qualquer pessoa (inclusive anônimo) pelo portal, triagem do encarregado (incidente, não conformidade ou não aplicável) e tratamento em **6 fases**. Incidente: identificação, análise, contenção, recuperação, comunicação e lições aprendidas, com a **avaliação de risco ou dano relevante** do art. 5º da Res. CD/ANPD nº 15/2024, contagem dos 3 dias úteis e **minutas** da comunicação à ANPD e do comunicado aos titulares. Não conformidade: relato, classificação, ação imediata (48 h), investigação com 5 porquês (7 dias), ação corretiva (30 dias) e avaliação de eficácia (30 dias); não eficaz volta para a ação corretiva. Ações corretivas e de melhoria vão para o plano de ação. Relatório completo para imprimir, guardado por 5 anos (art. 10). |
 | **Relatório do encarregado** | Art. 41, § 2º, e art. 50. Prestação de contas mensal à alta administração, montada com os dados do próprio sistema: resumo, pontos de atenção, requerimentos de titulares (recebidos, respondidos no prazo, tempo médio), incidentes e não conformidades, plano de ação (concluídas e atrasadas), riscos e decisões da diretoria, documentos, operadores, registro das operações e prazos dos próximos 30 dias. Campos de análise do encarregado e próximos passos, marcação de emitido, impressão e download em Word. |
 | **Reavaliações** | Art. 50, § 2º, I, h. Tela única, com todos os clientes ativos, das verificações periódicas: operadores (12 ou 36 meses, 90 dias se reprovado), revisão de documentos, diagnóstico de maturidade (12 meses) e registro das operações (cada operação revisada a cada 12 meses). Situação vencida, aguardando resposta, próxima ou em dia; filtros por tipo, cliente e janela (30 a 180 dias). O Painel mostra as vencidas e as dos próximos 60 dias, e a visão geral do cliente avisa do diagnóstico e do registro vencidos. Os prazos são regras do programa, não da lei (`src/lib/reavaliacoes.ts`). |
+| **Equipe e acessos** | Art. 46 (acesso só de pessoas autorizadas) e art. 50, § 2º, I. Quatro perfis: **administrador** (tudo, mais equipe e convites), **analista** (todos os clientes, com edição), **somente leitura** (todos os clientes, sem alterar) e **cliente** (só a própria empresa, sem alterar). O administrador convida por link (válido por 14 dias e só para o e-mail convidado), troca perfis e desativa quem sai, sem apagar o que a pessoa fez. A restrição vale em três camadas: telas, servidor (ações bloqueadas para quem só lê) e banco (políticas de RLS da migração 0017). No modo demonstração, o seletor "Ver como" no rodapé da barra lateral troca o perfil para testar. |
+| **Histórico de alterações** | Art. 6º, X (responsabilização e prestação de contas). Por cliente: quem incluiu, alterou ou excluiu cada registro, quando e quais campos mudaram (os valores não são guardados), com filtro por tipo e link para a ficha. Gravado no banco por gatilho, então nada escapa. |
 | **Revisão do mapa de riscos** | Art. 50, § 2º, I, d e h. Registro da reunião semestral de revisão dos riscos (regra do programa: semestral, com propostas em até 30 dias). Guarda o retrato do mapa na data e compara com a revisão anterior (riscos novos, que pioraram, que melhoraram e que saíram), lista as ocorrências do período, registra participantes, mudanças no período, conclusões, propostas (enviadas ao plano com prazo de 30 dias) e a data de apresentação à diretoria. Ata para imprimir com assinaturas, tabela de evolução entre revisões e alerta de revisão vencida no mapa, na visão geral, nas reavaliações e no relatório do encarregado. |
 | **Plano de ação** | Ações com responsável, prazo e prioridade. A situação muda direto na lista. |
 
@@ -53,12 +55,14 @@ com clientes fictícios em memória. Dá para navegar e cadastrar, mas tudo se p
 ## Ligar ao banco de dados (Supabase)
 
 1. Crie uma conta e um projeto gratuito em https://supabase.com.
-2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`, `0010_revisoes_riscos.sql`, `0011_papel_terceiros.sql`, `0012_relatorio_impacto.sql`, `0013_legitimo_interesse.sql`, `0014_transferencia_internacional.sql`, `0015_acoes_educativas.sql`, `0016_cookies_consentimento.sql`). Quem já tinha rodado as anteriores executa só as novas.
+2. No projeto, abra **SQL Editor** e execute, nesta ordem, cada arquivo de `supabase/migrations/` (`0001_...`, `0002_...`, `0003_registro_operacoes.sql`, `0004_gestao_operadores.sql`, `0005_medidas_seguranca.sql`, `0006_documentos.sql`, `0007_riscos.sql`, `0008_ocorrencias.sql`, `0009_relatorio_mensal.sql`, `0010_revisoes_riscos.sql`, `0011_papel_terceiros.sql`, `0012_relatorio_impacto.sql`, `0013_legitimo_interesse.sql`, `0014_transferencia_internacional.sql`, `0015_acoes_educativas.sql`, `0016_cookies_consentimento.sql`, `0017_equipe_acessos.sql`). Quem já tinha rodado as anteriores executa só as novas.
 3. Em **Project Settings → API**, copie a *Project URL* e a chave *anon public*.
 4. Copie `.env.example` para `.env.local` e preencha as duas variáveis.
 5. Reinicie o `npm run dev`. A tela de login aparece; use **Criar conta para a consultoria**.
 
-Dica: em **Authentication → Providers → Email**, desative *Confirm email* durante os testes para entrar sem confirmar o e-mail.
+Dica: em **Authentication → Providers → Email**, desative *Confirm email* só durante os testes. Em produção, deixe ligado: o convite só liga a pessoa à consultoria quando o e-mail cadastrado é o mesmo do convite, e a confirmação garante que ela é dona dele.
+
+Equipe: quem cria a conta pela tela de login abre uma consultoria nova como administrador. Os demais entram pelo link de convite (**Equipe e acessos**). Depois de criar a conta da consultoria, considere desligar *Allow new users to sign up* em **Authentication → Providers → Email** se quiser que só convidados entrem; nesse caso os convites precisam do cadastro ligado no momento do aceite.
 
 ## Publicar
 
@@ -73,10 +77,13 @@ src/
     (app)/            telas internas (exigem login)
       page.tsx        painel da consultoria
       clientes/       lista e cadastro de clientes
+      equipe/         perfis de acesso e convites
+      acesso.ts       quem pode abrir cada tela
       c/[cliente]/    tudo de um cliente: inventário, titulares, incidentes, plano
       acoes.ts        gravações (Server Actions)
     portal/[slug]/    portal público do titular
     login/            entrar e criar conta
+    convite/[token]/  aceite público do convite
   componentes/        peças de interface reutilizadas
   lib/
     dados/            acesso aos dados (Supabase ou demonstração)
@@ -102,6 +109,8 @@ aparecem nas telas. Nomes de marca de outras ferramentas não são usados.
 | Uso compartilhado | Art. 5º, XVI | Transferência externa, compartilhamento |
 | Transferência internacional | Art. 33 | — |
 | Cookies e consentimento | — (termo técnico; consentimento, arts. 5º, XII, 7º, I, e 8º) | Banner de cookies, CMP |
+| Histórico de alterações | — (termo de gestão; base no art. 6º, X) | Trilha de auditoria, log, audit trail |
+| Perfis de acesso (administrador, analista, somente leitura, cliente) | — (termos do sistema; controle de acesso do art. 46) | Papéis, roles |
 | Ações educativas | Art. 50 (caput) e art. 41, § 2º, III ("orientar os funcionários e os contratados") | Treinamentos, conscientização |
 | Encarregado | Arts. 5º, VIII, e 41 | DPO |
 | Dado pessoal sensível | Art. 5º, II | Dado sensível |
@@ -148,6 +157,4 @@ Módulos com sigla de mercado:
 
 ## Próximos módulos sugeridos
 
-- Treinamentos e conscientização com lista de presença e certificado (art. 50, § 2º, I, g)
-- Banner de cookies e registro de consentimentos (arts. 7º, I, e 8º)
 - Assistente com IA para sugerir hipótese legal e redigir rascunhos de RIPD
