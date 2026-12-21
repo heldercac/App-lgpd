@@ -6,7 +6,8 @@ import { situacaoOperador, verificacoesDoOperador } from "./operadores";
 import { PAPEIS_TERCEIRO, papelDe } from "./agentes";
 import { calcularResultado, obterModelo } from "./questionarios/modelos";
 import { resumoRiscos, type ItemRisco } from "./riscos";
-import type { Acao, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
+import { MESES_RECICLAGEM, TIPOS_ACAO, coberturaPorArea, presenca } from "./acoes-educativas";
+import type { Acao, AcaoEducativa, Avaliacao, Cliente, Documento, Fornecedor, Incidente, Processo, RelatorioMensal, RevisaoRiscos, Solicitacao } from "./tipos";
 
 export interface FontesRelatorio {
   processos: Processo[];
@@ -18,6 +19,7 @@ export interface FontesRelatorio {
   documentos: Documento[];
   riscos: ItemRisco[];
   revisoesRiscos?: RevisaoRiscos[];
+  acoesEducativas?: AcaoEducativa[];
 }
 
 // ------------------------------------------------------------------ datas
@@ -116,6 +118,19 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
   const revisaoNoMes = revisoes.find((x) => noMes(x.realizada_em)) ?? null;
   const ultimaRevisao = revisoes.find((x) => x.realizada_em <= fim) ?? null;
 
+  // Ações educativas (arts. 41, § 2º, III, e 50)
+  const educ = f.acoesEducativas ?? [];
+  const educRealizadas = educ.filter((a) => a.situacao === "realizada" && noMes(a.data));
+  const cobertura = coberturaPorArea(f.processos, educ, hoje);
+  const educacao = {
+    ativo: !!f.acoesEducativas,
+    realizadas: educRealizadas,
+    presentes: educRealizadas.reduce((s, a) => s + presenca(a).presentes, 0),
+    areas: cobertura.length,
+    vencidas: cobertura.filter((c) => c.situacao === "vencida" || c.situacao === "nunca").map((c) => c.area),
+    planejadas: educ.filter((a) => a.situacao === "planejada" && a.data && a.data >= hoje),
+  };
+
   // Próximos 30 dias
   const limite = diaDe(new Date(agora.getTime() + 30 * 86_400_000));
   const proximos: { data: string; tipo: string; descricao: string }[] = [
@@ -127,6 +142,7 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
     ...f.acoes.filter((a) => a.situacao !== "concluida" && a.prazo).map((a) => ({ data: a.prazo!, tipo: "Plano de ação", descricao: a.titulo })),
     ...situacoes.filter(({ s }) => !s.emAndamento).map(({ o, s }) => ({ data: s.proxima, tipo: PAPEIS_TERCEIRO[papelDe(o)].rotulo, descricao: `Reavaliar ${o.nome}` })),
     ...f.documentos.filter((d) => d.situacao === "aprovado" && d.proxima_revisao).map((d) => ({ data: d.proxima_revisao!, tipo: "Documento", descricao: `Revisar ${d.titulo}` })),
+    ...educacao.planejadas.map((a) => ({ data: a.data!, tipo: "Ação educativa", descricao: a.titulo })),
   ]
     .filter((p) => p.data >= hoje && p.data <= limite)
     .sort((a, b) => a.data.localeCompare(b.data));
@@ -144,6 +160,7 @@ export function montarRelatorio(f: FontesRelatorio, mes: string, agora = new Dat
     operadores: { total: f.fornecedores.length, verificados, reavaliacaoVencida: reavaliacaoVencida.map(({ o, s }) => ({ nome: o.nome, proxima: s.proxima })), aditivosAssinados, aditivosPendentes },
     registro: { total: f.processos.length, atualizados, sensiveis },
     riscos: { ...riscos, decisoes, revisaoNoMes, ultimaRevisao, revisaoVencida: ultimaRevisao ? ultimaRevisao.proxima_em < hoje : riscos.total > 0 },
+    educacao,
     proximos,
   };
 }
@@ -164,6 +181,7 @@ export function alertas(r: Relatorio): string[] {
   if (!r.documentos.temPolitica) a.push("Sem política de privacidade aprovada.");
   if (r.documentos.revisaoVencida.length) a.push(`${n(r.documentos.revisaoVencida.length, "documento com revisão vencida", "documentos com revisão vencida")}.`);
   if (r.operadores.reavaliacaoVencida.length) a.push(`${n(r.operadores.reavaliacaoVencida.length, "terceiro com verificação vencida", "terceiros com verificação vencida")}.`);
+  if (r.educacao.vencidas.length) a.push(`${n(r.educacao.vencidas.length, "área sem ação educativa", "áreas sem ação educativa")} nos últimos ${MESES_RECICLAGEM} meses.`);
   if (r.plano.atrasadas.length) a.push(`${n(r.plano.atrasadas.length, "ação do plano atrasada", "ações do plano atrasadas")}.`);
   return a;
 }
@@ -290,6 +308,23 @@ export function textoRelatorio(r: Relatorio, cliente: Pick<Cliente, "razao_socia
     `${pl(r.registro.total, "operação registrada", "operações registradas")}, ${r.registro.sensiveis} com dados pessoais sensíveis. ${pl(r.registro.atualizados.length, "operação incluída ou revisada", "operações incluídas ou revisadas")} no mês.`,
   );
   if (r.diagnosticosNoMes.length) add(lista(r.diagnosticosNoMes.map((a) => `Avaliação respondida: ${limpo(a.titulo)}`), ""));
+
+  if (r.educacao.ativo) {
+    const e = r.educacao;
+    add("## Ações educativas");
+    add(
+      `Realizadas no mês: **${e.realizadas.length}**, com ${pl(e.presentes, "presença", "presenças")}. ${e.areas ? `${e.areas - e.vencidas.length} de ${pl(e.areas, "área", "áreas")} do registro com ação educativa nos últimos ${MESES_RECICLAGEM} meses (${situacao(r.hoje)}).` : ""}`,
+    );
+    add(
+      lista(
+        [
+          ...e.realizadas.map((a) => `${brCurta(a.data!)} · ${TIPOS_ACAO[a.tipo].rotulo}: ${limpo(a.titulo)}${presenca(a).total ? ` · ${presenca(a).presentes} de ${presenca(a).total} presentes` : ""}`),
+          ...e.vencidas.map((x) => `Sem ação nos últimos ${MESES_RECICLAGEM} meses: ${limpo(x)}`),
+        ],
+        "",
+      ),
+    );
+  }
 
   add("## Próximos 30 dias");
   add(lista(r.proximos.map((x) => `${brCurta(x.data)} · ${x.tipo} · ${limpo(x.descricao)}`), "Nenhum prazo nos próximos 30 dias."));

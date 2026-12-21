@@ -1,9 +1,10 @@
 // Reavaliações periódicas do programa de governança (art. 50, § 2º, I, h: monitoramento contínuo
 // e avaliações periódicas). A LGPD não fixa prazos; as regras abaixo são as do programa da consultoria.
 import { situacaoOperador } from "./operadores";
-import type { Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "./tipos";
+import { DIAS_EFICACIA, coberturaPorArea, situacaoEficacia } from "./acoes-educativas";
+import type { AcaoEducativa, Avaliacao, Documento, Fornecedor, Processo, RelatorioImpacto, RevisaoRiscos, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "./tipos";
 
-export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo" | "transferencia";
+export type TipoReavaliacao = "operador" | "documento" | "diagnostico" | "registro" | "riscos" | "impacto" | "legitimo" | "transferencia" | "educacao";
 export type SituacaoReavaliacao = "vencida" | "proxima" | "aguardando" | "em_dia";
 
 export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra: string }> = {
@@ -15,6 +16,7 @@ export const TIPOS_REAVALIACAO: Record<TipoReavaliacao, { rotulo: string; regra:
   impacto: { rotulo: "Relatório de impacto", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
   legitimo: { rotulo: "Legítimo interesse", regra: "Data de revisão definida na aprovação (padrão: 12 meses)" },
   transferencia: { rotulo: "Transferência internacional", regra: "12 meses após a avaliação, ou a data definida nela" },
+  educacao: { rotulo: "Ações educativas", regra: "Cada área do registro: 12 meses após a última ação; eficácia 30 dias após a ação" },
 };
 
 export const SITUACOES_REAVALIACAO: Record<SituacaoReavaliacao, { rotulo: string; tom: "perigo" | "alerta" | "info" | "ok" }> = {
@@ -46,6 +48,7 @@ export interface FontesReavaliacao {
   relatoriosImpacto?: RelatorioImpacto[];
   avaliacoesLegitimo?: AvaliacaoLegitimoInteresse[];
   transferencias?: TransferenciaInternacional[];
+  acoesEducativas?: AcaoEducativa[];
 }
 
 /** Janela em que uma reavaliação passa a aparecer como "próxima". */
@@ -183,6 +186,31 @@ export function reavaliacoesDoCliente(f: FontesReavaliacao, hoje: string, janela
       situacao: situacao(t.proxima_revisao),
       href: `transferencias/${t.id}`,
     });
+  }
+
+  // Ações educativas: uma linha por área do registro e uma por avaliação de eficácia pendente
+  if (f.acoesEducativas) {
+    for (const c of coberturaPorArea(f.processos, f.acoesEducativas, hoje, janela)) {
+      r.push({
+        tipo: "educacao",
+        cliente_id: f.cliente_id,
+        data: c.proxima,
+        titulo: `Área ${c.area}`,
+        detalhe: c.ultima
+          ? `Última ação em ${br(c.ultima.data!)}${c.planejada ? ` · próxima planejada para ${br(c.planejada.data!)}` : ""}`
+          : c.planejada
+            ? `Nunca recebeu · planejada para ${br(c.planejada.data!)}`
+            : "Nunca recebeu ação educativa",
+        situacao: c.situacao === "em_dia" ? "em_dia" : c.situacao === "proxima" ? "proxima" : "vencida",
+        href: c.planejada ? `acoes-educativas/${c.planejada.id}` : "acoes-educativas",
+      });
+    }
+    for (const a of f.acoesEducativas) {
+      const ef = situacaoEficacia(a, hoje);
+      if (ef !== "aguardando" && ef !== "vencida") continue;
+      const data = a.eficacia_prevista ?? somarDias(a.data!, DIAS_EFICACIA);
+      r.push({ tipo: "educacao", cliente_id: f.cliente_id, data, titulo: `Eficácia: ${a.titulo}`, detalhe: `Ação realizada em ${br(a.data!)}`, situacao: situacao(data), href: `acoes-educativas/${a.id}` });
+    }
   }
 
   return r.sort((a, b) => a.data.localeCompare(b.data));

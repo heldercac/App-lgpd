@@ -476,3 +476,47 @@ export interface TransferenciaInternacional {
   criado_em: string;
   atualizado_em: string;
 }
+
+// ------------------------------------------------ ações educativas (arts. 41, § 2º, III, e 50)
+
+export type TipoAcaoEducativa = "integracao" | "reciclagem" | "especifica" | "palestra" | "comunicado";
+export type SituacaoAcaoEducativa = "planejada" | "realizada" | "cancelada";
+export type ResultadoEficacia = "eficaz" | "parcial" | "nao_eficaz";
+
+/** Só nome e área (art. 6º, III: necessidade). */
+export interface ParticipanteAcaoEducativa {
+  nome: string;
+  area: string | null;
+  presente: boolean;
+  /** nota da avaliação de aprendizagem, de 0 a 10, quando houver */
+  nota: number | null;
+}
+
+export interface AcaoEducativa {
+  id: string;
+  cliente_id: string;
+  titulo: string;
+  tipo: TipoAcaoEducativa;
+  temas: string[];
+  /** áreas que a ação cobre; vazio = todas as áreas */
+  areas: string[];
+  publico: string | null;
+  modalidade: "presencial" | "online" | "gravada" | "material" | null;
+  instrutor: string | null;
+  data: string | null;
+  duracao_min: number | null;
+  conteudo: string | null;
+  material_url: string | null;
+  participantes: ParticipanteAcaoEducativa[];
+  /** os participantes reafirmaram o compromisso de confidencialidade */
+  confidencialidade: boolean;
+  situacao: SituacaoAcaoEducativa;
+  eficacia_prevista: string | null;
+  eficacia_em: string | null;
+  eficacia_resultado: ResultadoEficacia | null;
+  eficacia_metodo: string | null;
+  eficacia_observacao: string | null;
+  acao_ids: string[];
+  criado_em: string;
+  atualizado_em: string;
+}

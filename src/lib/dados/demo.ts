@@ -1,6 +1,7 @@
 // Dados fictícios para o modo demonstração (sem Supabase).
 // Ficam em memória no servidor e são recriados quando o processo reinicia.
-import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "../tipos";
+import type { Acao, Avaliacao, Cliente, Compartilhamento, Documento, Fornecedor, Incidente, Processo, Sistema, Solicitacao, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RiscoRetratado, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa } from "../tipos";
+import { pautaSugerida } from "../acoes-educativas";
 import { respostasIniciais, textoLegitimo } from "../legitimo-interesse";
 import { rascunhoInicial } from "../impacto";
 import { modeloDocumento } from "../documentos/modelos";
@@ -28,6 +29,7 @@ export interface BaseDemo {
   relatorios_impacto: RelatorioImpacto[];
   avaliacoes_legitimo_interesse: AvaliacaoLegitimoInteresse[];
   transferencias_internacionais: TransferenciaInternacional[];
+  acoes_educativas: AcaoEducativa[];
   protocolo: number;
 }
 
@@ -594,7 +596,84 @@ function criarBase(): BaseDemo {
     },
   ];
 
-  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, protocolo: 45 };
+  const acao = (id: string, cliente_id: string, campos: Partial<AcaoEducativa> & Pick<AcaoEducativa, "titulo" | "tipo">): AcaoEducativa => ({
+    id,
+    cliente_id,
+    temas: [],
+    areas: [],
+    publico: null,
+    modalidade: "presencial",
+    instrutor: null,
+    data: null,
+    duracao_min: null,
+    conteudo: null,
+    material_url: null,
+    participantes: [],
+    confidencialidade: false,
+    situacao: "realizada",
+    eficacia_prevista: null,
+    eficacia_em: null,
+    eficacia_resultado: null,
+    eficacia_metodo: null,
+    eficacia_observacao: null,
+    acao_ids: [],
+    criado_em: haDias(420),
+    atualizado_em: haDias(30),
+    ...campos,
+  });
+  const pessoa = (nome: string, area: string, presente = true, nota: number | null = null) => ({ nome, area, presente, nota });
+  const acoes_educativas: AcaoEducativa[] = [
+    acao("ae1", "c1", {
+      titulo: "Integração: LGPD e segurança da informação",
+      tipo: "integracao",
+      temas: ["fundamentos", "seguranca", "confidencialidade"],
+      instrutor: "Encarregado (consultoria)",
+      data: dataEmDias(-400),
+      duracao_min: 90,
+      conteudo: "### Fundamentos da LGPD\n- O que é dado pessoal e dado pessoal sensível (art. 5º, I e II)\n- Princípios do art. 6º\n\n### Segurança no dia a dia\n- Senhas, bloqueio de tela e e-mails falsos\n\n### Confidencialidade e políticas internas\n- Política de privacidade e termo de confidencialidade",
+      participantes: [pessoa("Bruno Teixeira", "Comercial"), pessoa("Carla Nunes", "Portaria"), pessoa("Diego Alves", "Recursos Humanos"), pessoa("Elisa Prado", "Segurança do Trabalho"), pessoa("Fábio Reis", "Portaria", false)],
+      confidencialidade: true,
+      eficacia_prevista: dataEmDias(-370),
+      eficacia_em: dataEmDias(-372),
+      eficacia_resultado: "eficaz",
+      eficacia_metodo: "Questionário aplicado após a ação",
+    }),
+    acao("ae2", "c1", {
+      titulo: "Reciclagem anual do RH e da Segurança do Trabalho",
+      tipo: "reciclagem",
+      temas: ["area", "direitos", "sensiveis"],
+      areas: ["Recursos Humanos", "Segurança do Trabalho"],
+      publico: "Analistas de RH, técnico de segurança e recepção da clínica interna",
+      instrutor: "Encarregado (consultoria)",
+      data: dataEmDias(-40),
+      duracao_min: 120,
+      participantes: [pessoa("Diego Alves", "Recursos Humanos", true, 9), pessoa("Gabriela Moura", "Recursos Humanos", true, 7.5), pessoa("Elisa Prado", "Segurança do Trabalho", true, 8), pessoa("Hugo Martins", "Recursos Humanos", false)],
+      confidencialidade: true,
+      eficacia_prevista: dataEmDias(-10),
+    }),
+    acao("ae3", "c1", {
+      titulo: "Palestra: e-mails falsos e golpes por mensagem",
+      tipo: "palestra",
+      temas: ["seguranca", "incidentes"],
+      modalidade: "online",
+      instrutor: "TI interna",
+      data: dataEmDias(20),
+      duracao_min: 45,
+      situacao: "planejada",
+      eficacia_prevista: null,
+    }),
+    acao("ae4", "c2", {
+      titulo: "Comunicado: dados de pacientes no WhatsApp",
+      tipo: "comunicado",
+      temas: ["sensiveis", "seguranca"],
+      modalidade: "material",
+      data: dataEmDias(-20),
+      conteudo: "- Envie resultados de exames só pelo sistema da clínica\n- Confirme o número do paciente antes de mandar mensagens\n- Não use o celular pessoal para falar com pacientes",
+    }),
+  ];
+  const ae2 = acoes_educativas.find((a) => a.id === "ae2")!;
+  ae2.conteudo = pautaSugerida(ae2.temas, ae2.areas, processos);
+  return { clientes, processos, solicitacoes, incidentes, acoes, avaliacoes, sistemas, fornecedores, compartilhamentos, documentos, riscos, relatorios_mensais: [], revisoes_riscos, relatorios_impacto, avaliacoes_legitimo_interesse: [lia], transferencias_internacionais, acoes_educativas, protocolo: 45 };
 }
 
 const g = globalThis as unknown as { __baseDemo?: BaseDemo };

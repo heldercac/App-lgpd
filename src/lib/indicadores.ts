@@ -7,7 +7,8 @@ import { resumirControles } from "./controles";
 import { BASES_LEGAIS, BASES_LEGAIS_SENSIVEIS, FREQUENCIAS, MEIOS, PAPEIS, TRATAMENTOS, VOLUMES, rotuloBaseLegal } from "./lgpd";
 import { nivel } from "./risco";
 import { ROTULO_ORIGEM, type ItemRisco } from "./riscos";
-import type { Acao, Avaliacao, Compartilhamento, Fornecedor, Processo, Risco, Sistema } from "./tipos";
+import { SITUACOES_COBERTURA, coberturaPorArea } from "./acoes-educativas";
+import type { Acao, AcaoEducativa, Avaliacao, Compartilhamento, Fornecedor, Processo, Risco, Sistema } from "./tipos";
 
 export type TomBarra = "neutro" | "perigo" | "alerta" | "ok" | "info";
 
@@ -43,6 +44,7 @@ export interface FontesIndicadores {
   avaliacoes: Avaliacao[];
   riscos: ItemRisco[];
   acoes: Acao[];
+  acoesEducativas?: AcaoEducativa[];
 }
 
 /** Linha do resumo por área (equivale à tabela dinâmica por área da planilha de inventário). */
@@ -458,7 +460,22 @@ function gestao(f: FontesIndicadores, hoje: string): Distribuicao[] {
     ].filter((l) => l.qtd > 0),
   };
 
-  return [papeis, instrumento, verificacao, criticidade, plano];
+  const lista: Distribuicao[] = [papeis, instrumento, verificacao, criticidade, plano];
+  if (f.acoesEducativas) {
+    const cob = coberturaPorArea(f.processos, f.acoesEducativas, hoje);
+    lista.push({
+      id: "educacao",
+      titulo: "Áreas por situação das ações educativas",
+      unidade: "áreas",
+      total: cob.length,
+      lista: "acoes-educativas",
+      linhas: (Object.keys(SITUACOES_COBERTURA) as (keyof typeof SITUACOES_COBERTURA)[])
+        .map((k) => ({ rotulo: SITUACOES_COBERTURA[k].rotulo, qtd: cob.filter((c) => c.situacao === k).length, tom: SITUACOES_COBERTURA[k].tom as TomBarra }))
+        .filter((l) => l.qtd > 0),
+      nota: "Cada área do registro recebe ao menos uma ação educativa a cada 12 meses (arts. 41, § 2º, III, e 50).",
+    });
+  }
+  return lista;
 }
 
 export function montarPainel(f: FontesIndicadores, hoje = new Date().toISOString().slice(0, 10)): Painel {
@@ -491,7 +508,7 @@ export function montarPainel(f: FontesIndicadores, hoje = new Date().toISOString
     grupos: [
       { id: "registro", titulo: "Registro das operações", descricao: "Como os dados pessoais são tratados (art. 37).", distribuicoes: registro(f) },
       { id: "seguranca", titulo: "Segurança e riscos", descricao: "Riscos à privacidade e medidas de segurança (arts. 46 e 50).", distribuicoes: seguranca(f) },
-      { id: "gestao", titulo: "Terceiros e plano de ação", descricao: "Operadores, controladores e andamento do plano (arts. 39 e 50).", distribuicoes: gestao(f, hoje) },
+      { id: "gestao", titulo: "Terceiros, plano de ação e ações educativas", descricao: "Operadores, controladores, andamento do plano e orientação das equipes (arts. 39, 41 e 50).", distribuicoes: gestao(f, hoje) },
     ],
   };
 }

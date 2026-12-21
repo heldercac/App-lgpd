@@ -1,6 +1,6 @@
 import "server-only";
 import { listarAvaliacoes, listarProcessos } from "@/lib/dados";
-import { avaliacoesLegitimo, transferencias, documentos, fornecedores, relatoriosImpacto, revisoesRiscos } from "@/lib/dados/inventario";
+import { acoesEducativas, avaliacoesLegitimo, transferencias, documentos, fornecedores, relatoriosImpacto, revisoesRiscos } from "@/lib/dados/inventario";
 import { reavaliacoesDoCliente, JANELA_PADRAO } from "@/lib/reavaliacoes";
 import type { Cliente } from "@/lib/tipos";
 
@@ -9,7 +9,7 @@ export async function carregarReavaliacoes(clientes: Cliente[], hoje: string, ja
   const ativos = clientes.filter((c) => c.situacao !== "pausado");
   const listas = await Promise.all(
     ativos.map(async (c) => {
-      const [f, d, a, p, rv, ri, li, ti] = await Promise.all([
+      const [f, d, a, p, rv, ri, li, ti, ae] = await Promise.all([
         fornecedores.listar(c.id),
         documentos.listar(c.id),
         listarAvaliacoes(c.id),
@@ -18,8 +18,9 @@ export async function carregarReavaliacoes(clientes: Cliente[], hoje: string, ja
         relatoriosImpacto.listar(c.id),
         avaliacoesLegitimo.listar(c.id),
         transferencias.listar(c.id),
+        acoesEducativas.listar(c.id),
       ]);
-      return reavaliacoesDoCliente({ cliente_id: c.id, fornecedores: f, documentos: d, avaliacoes: a, processos: p, revisoesRiscos: rv, relatoriosImpacto: ri, avaliacoesLegitimo: li, transferencias: ti }, hoje, janela);
+      return reavaliacoesDoCliente({ cliente_id: c.id, fornecedores: f, documentos: d, avaliacoes: a, processos: p, revisoesRiscos: rv, relatoriosImpacto: ri, avaliacoesLegitimo: li, transferencias: ti, acoesEducativas: ae }, hoje, janela);
     }),
   );
   return listas.flat();

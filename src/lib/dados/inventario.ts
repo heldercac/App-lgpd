@@ -4,10 +4,10 @@ import "server-only";
 import { MODO_DEMO } from "../supabase/config";
 import { criarClienteSupabase } from "../supabase/servidor";
 import type { Controles } from "../controles";
-import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional } from "../tipos";
+import type { Compartilhamento, Documento, Fornecedor, NovoProcesso, Processo, Sistema, TratamentoRisco, RelatorioMensal, RevisaoRiscos, RelatorioImpacto, AvaliacaoLegitimoInteresse, TransferenciaInternacional, AcaoEducativa } from "../tipos";
 import { baseDemo, type BaseDemo } from "./demo";
 
-type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos" | "riscos" | "relatorios_mensais" | "revisoes_riscos" | "relatorios_impacto" | "avaliacoes_legitimo_interesse" | "transferencias_internacionais";
+type Tabela = "sistemas" | "fornecedores" | "compartilhamentos" | "documentos" | "riscos" | "relatorios_mensais" | "revisoes_riscos" | "relatorios_impacto" | "avaliacoes_legitimo_interesse" | "transferencias_internacionais" | "acoes_educativas";
 type Registro = { id: string; cliente_id: string };
 
 function verificar<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -86,6 +86,7 @@ export const revisoesRiscos = tabelaDoCliente<RevisaoRiscos>("revisoes_riscos", 
 export const relatoriosImpacto = tabelaDoCliente<RelatorioImpacto>("relatorios_impacto", "titulo");
 export const avaliacoesLegitimo = tabelaDoCliente<AvaliacaoLegitimoInteresse>("avaliacoes_legitimo_interesse", "titulo");
 export const transferencias = tabelaDoCliente<TransferenciaInternacional>("transferencias_internacionais", "destinatario");
+export const acoesEducativas = tabelaDoCliente<AcaoEducativa>("acoes_educativas", "data");
 
 export async function excluirProcesso(id: string) {
   if (MODO_DEMO) {

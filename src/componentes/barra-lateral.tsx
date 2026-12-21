@@ -16,7 +16,7 @@ import {
   SquareGanttChart,
   FileText,
   Grid3x3,
- FileBarChart, CalendarClock, ShieldCheck, Scale, Globe } from "lucide-react";
+ FileBarChart, CalendarClock, ShieldCheck, Scale, Globe, GraduationCap } from "lucide-react";
 import type { ComponentType } from "react";
 
 interface ClienteResumo {
@@ -70,6 +70,7 @@ const SECOES = [
   { trecho: "/documentos", rotulo: "Documentos", icone: FileText },
   { trecho: "/titulares", rotulo: "Requerimentos de titulares", icone: Inbox },
   { trecho: "/incidentes", rotulo: "Incidentes e não conformidades", icone: AlertTriangle },
+  { trecho: "/acoes-educativas", rotulo: "Ações educativas", icone: GraduationCap },
   { trecho: "/plano", rotulo: "Plano de ação", icone: ListChecks },
   { trecho: "/relatorio", rotulo: "Relatório do encarregado", icone: FileBarChart },
 ];
